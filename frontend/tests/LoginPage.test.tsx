@@ -17,9 +17,10 @@ test("shows an error and keeps the email after a failed sign-in.", async () => {
   vi.mocked(loginAccount).mockRejectedValueOnce(
     new InvalidCredentialsError("Incorrect email or password"),
   );
+  const onSignedIn = vi.fn();
   render(
     <MemoryRouter>
-      <LoginPage />
+      <LoginPage onSignedIn={onSignedIn} />
     </MemoryRouter>,
   );
   const user = userEvent.setup();
@@ -32,6 +33,7 @@ test("shows an error and keeps the email after a failed sign-in.", async () => {
   expect(
     await screen.findByText("Incorrect email or password"),
   ).toBeInTheDocument();
+  expect(onSignedIn).toHaveBeenCalledTimes(0);
   expect(screen.getByLabelText("Email address")).toHaveValue(
     "luma-register-check@example.test",
   );
@@ -42,9 +44,10 @@ test("sucess login and clear form", async () => {
     id: "account-1",
     email: "luma-register-check@example.test",
   });
+  const onSignedIn = vi.fn();
   render(
     <MemoryRouter>
-      <LoginPage />
+      <LoginPage onSignedIn={onSignedIn} />
     </MemoryRouter>,
   );
   const user = userEvent.setup();
@@ -55,6 +58,11 @@ test("sucess login and clear form", async () => {
   await user.type(screen.getByLabelText("Password"), "Demo!Luma4827");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByText("Signed in")).toBeInTheDocument();
+  expect(onSignedIn).toHaveBeenCalledWith({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+  });
+  expect(onSignedIn).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Email address")).toHaveValue("");
   expect(screen.getByLabelText("Password")).toHaveValue("");
 });

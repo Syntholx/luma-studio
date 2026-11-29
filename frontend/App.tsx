@@ -15,6 +15,7 @@ import { useCart } from "./hooks/useCart";
 import { useEffect, useState } from "react";
 import { RegisterPage } from "./components/RegisterPage";
 import { LoginPage } from "./components/LoginPage";
+import { getCurrentAccount } from "./services/auth";
 
 const legacySlugs = new Map([
   ["naszyjnik-sol", "sol-necklace"],
@@ -33,12 +34,40 @@ function LegacyProductRedirect() {
 }
 
 export function App() {
+  const [isSesionLoading, setIsSesionLoading] = useState(true);
+  const [sesionError, setSesionError] = useState("");
+  const [account, setAccount] = useState<{ id: string; email: string } | null>(
+    null,
+  );
   const { pathname, hash } = useLocation();
   useEffect(() => {
     if (pathname === "/" && (hash === "#collection" || hash === "#kolekcja")) {
       document.getElementById("collection")?.scrollIntoView?.();
     }
   }, [pathname, hash]);
+  useEffect(() => {
+    let ignore = false;
+    async function loadSession() {
+      try {
+        const result = await getCurrentAccount();
+        if (!ignore) {
+          setAccount(result);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setSesionError("Could not check your session.");
+        }
+      } finally {
+        if (!ignore) {
+          setIsSesionLoading(false);
+        }
+      }
+    }
+    void loadSession();
+    return () => {
+      ignore = true;
+    };
+  }, []);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchProducts, setSearchProducts] = useState("");
   const { catalogProducts, isCatalogLoading, catalogError, loadCatalog } =
@@ -73,6 +102,19 @@ export function App() {
           >
             🔍 Search
           </button>
+          {isSesionLoading ? (
+            <span role="status">Checking sesion...</span>
+          ) : sesionError ? (
+            <span role="alert">{sesionError}</span>
+          ) : account ? (
+            <span className="min-h-[44px] inline-flex items-center">
+              Signed in
+            </span>
+          ) : (
+            <Link to="/login" className="min-h-[44px] inline-flex items-center">
+              Sign in
+            </Link>
+          )}
           <Link to="/cart" className="min-h-[44px] inline-flex items-center">
             Cart ({cartQuantity})
           </Link>
@@ -165,7 +207,10 @@ export function App() {
             }
           />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/login"
+            element={<LoginPage onSignedIn={setAccount} />}
+          />
         </Routes>
       </main>
       <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px]">

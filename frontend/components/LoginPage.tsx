@@ -2,7 +2,9 @@ import { type FormEvent } from "react";
 import { useState } from "react";
 import { loginAccount } from "../services/auth";
 import { InvalidCredentialsError } from "../services/auth";
-export function LoginPage() {
+export function LoginPage(props: {
+  onSignedIn: (account: { id: string; email: string }) => void;
+}) {
   const [loginMessage, setLoginMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -16,7 +18,8 @@ export function LoginPage() {
     setLoginMessage("");
     try {
       setIsSubmitting(true);
-      await loginAccount(normalizedEmail, password);
+      const account = await loginAccount(normalizedEmail, password);
+      await props.onSignedIn(account);
       setLoginMessage("Signed in");
       form.reset();
     } catch (error) {

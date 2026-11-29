@@ -6,7 +6,15 @@ import { afterEach } from "vitest";
 import { StrictMode } from "react";
 import { products } from "../products";
 import userEvent from "@testing-library/user-event";
+import { getCurrentAccount } from "../services/auth";
+vi.mock("../services/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../services/auth")>();
 
+  return {
+    ...actual,
+    getCurrentAccount: vi.fn().mockResolvedValue(null),
+  };
+});
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -230,8 +238,12 @@ test("shows an empty catalogue message and hides controls", async () => {
   expect(screen.queryByLabelText("Search products")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Sort by")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Filters & sort" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Filters & sort" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Reset filters" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "The collection" }),
   ).toBeInTheDocument();
@@ -248,39 +260,49 @@ test("keeps controls available when search finds no products", async () => {
   );
   const user = userEvent.setup();
   await screen.findByRole("heading", { name: "Aura Bracelet" });
-  expect(screen.queryByRole("searchbox", { name: "Search products" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("searchbox", { name: "Search products" }),
+  ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Search/ }));
-  const searchInput = screen.getByRole("searchbox", { name: "Search products" });
+  const searchInput = screen.getByRole("searchbox", {
+    name: "Search products",
+  });
   await user.type(searchInput, "nieistniejacyprodukt");
 
-  expect(
-    screen.queryByText("No matching products."),
-  ).toBeInTheDocument();
+  expect(screen.queryByText("No matching products.")).toBeInTheDocument();
   expect(screen.queryByLabelText("Search products")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Filters & sort" }));
   expect(screen.getByLabelText("Category")).toBeInTheDocument();
   expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
   expect(
-    screen.queryByText(
-      "The collection is empty. Please check back later.",
-    ),
+    screen.queryByText("The collection is empty. Please check back later."),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Reset filters" }));
   expect(searchInput).toHaveValue("");
-  expect(screen.getByRole("heading", { name: "Aura Bracelet" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Aura Bracelet" }),
+  ).toBeInTheDocument();
 });
 
 test("opens the product from a legacy Polish link", async () => {
-  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(
-    new Response(JSON.stringify(products)),
-  ));
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(products))),
+  );
   render(
     <MemoryRouter initialEntries={["/produkty/bransoletka-aura"]}>
       <App />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("heading", { name: "Aura Bracelet" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Aura Bracelet" })).toHaveProperty("tagName", "H1");
+  expect(
+    await screen.findByRole("heading", { name: "Aura Bracelet" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Aura Bracelet" })).toHaveProperty(
+    "tagName",
+    "H1",
+  );
 });
 
 test("merges repeated additions of the same variant", async () => {
@@ -311,9 +333,9 @@ test("merges repeated additions of the same variant", async () => {
   expect(screen.getByText("Size: M · Quantity: 5")).toBeInTheDocument();
   expect(screen.getByText("Total quantity: 5")).toBeInTheDocument();
   expect(screen.getByText(/Total:\s*€\s*472\.50/)).toBeInTheDocument();
-  expect(
-    screen.getAllByRole("link", { name: "Aura Bracelet" }),
-  ).toHaveLength(1);
+  expect(screen.getAllByRole("link", { name: "Aura Bracelet" })).toHaveLength(
+    1,
+  );
 });
 
 test("hides an unavailable product and restores it after reset", async () => {
@@ -347,7 +369,9 @@ test("hides an unavailable product and restores it after reset", async () => {
     await screen.findByRole("heading", { name: "Aura Bracelet" }),
   ).toBeInTheDocument();
   const filtersButton = screen.getByRole("button", { name: "Filters & sort" });
-  expect(screen.queryByLabelText("Available products only")).not.toBeInTheDocument();
+  expect(
+    screen.queryByLabelText("Available products only"),
+  ).not.toBeInTheDocument();
   await user.click(filtersButton);
   expect(screen.getByLabelText("Available products only")).not.toBeChecked();
   expect(screen.getByText("Product unavailable")).toBeInTheDocument();
@@ -362,8 +386,12 @@ test("hides an unavailable product and restores it after reset", async () => {
   ).not.toBeInTheDocument();
   expect(screen.queryByText("Product unavailable")).not.toBeInTheDocument();
   await user.click(filtersButton);
-  expect(screen.queryByLabelText("Available products only")).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Aura Bracelet" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByLabelText("Available products only"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Aura Bracelet" }),
+  ).not.toBeInTheDocument();
   await user.click(filtersButton);
   expect(screen.getByLabelText("Available products only")).toBeChecked();
   expect(
@@ -376,5 +404,39 @@ test("hides an unavailable product and restores it after reset", async () => {
     screen.getByRole("heading", { name: "Aura Bracelet" }),
   ).toBeInTheDocument();
   expect(screen.getByText("Product unavailable")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Reset filters" }),
+  ).not.toBeInTheDocument();
+});
+
+test("shows signed-in status when the session returns an account", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("Signed in")).toBeInTheDocument();
+});
+
+test("", async () => {
+  vi.mocked(getCurrentAccount);
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+  const signInLink = await screen.findByRole("link", { name: "Sign in" });
+  expect(signInLink).toHaveAttribute("href", "/login");
 });

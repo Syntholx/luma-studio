@@ -74,3 +74,24 @@ export async function loginAccount(email: string, password: string) {
   throw new Error("Failed to login account");
 }
 export class InvalidCredentialsError extends Error {}
+
+export async function getCurrentAccount() {
+  const authResponse = await fetch("/api/auth/me", {
+    method: "GET",
+    credentials: "same-origin",
+  });
+  if (authResponse.status === 200) {
+    const data: unknown = await authResponse.json();
+    if (
+      !isRecord(data) ||
+      typeof data.id !== "string" ||
+      typeof data.email !== "string"
+    ) {
+      throw new Error("Invalid account response.");
+    }
+    return { id: data.id, email: data.email };
+  }
+  if (authResponse.status === 401) return null;
+
+  throw new Error("Could not check the current session.");
+}
