@@ -14,6 +14,7 @@ import { useCatalog } from "./hooks/useCatalog";
 import { useCart } from "./hooks/useCart";
 import { useEffect, useState } from "react";
 import { RegisterPage } from "./components/RegisterPage";
+import { LoginPage } from "./components/LoginPage";
 
 const legacySlugs = new Map([
   ["naszyjnik-sol", "sol-necklace"],
@@ -164,6 +165,7 @@ export function App() {
             }
           />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
         </Routes>
       </main>
       <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px]">

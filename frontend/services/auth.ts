@@ -39,3 +39,38 @@ export async function registerAccount(email: string, password: string) {
   throw new Error("Failed to create an account");
 }
 export class EmailTakenError extends Error {}
+
+export async function loginAccount(email: string, password: string) {
+  const loginResponse = await fetch("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "same-origin",
+  });
+  if (loginResponse.status === 200) {
+    const data: unknown = await loginResponse.json();
+    if (
+      !isRecord(data) ||
+      typeof data.id !== "string" ||
+      typeof data.email !== "string"
+    ) {
+      throw new Error("Invalid login response");
+    }
+    return { id: data.id, email: data.email };
+  }
+  if (loginResponse.status === 401) {
+    let data: unknown;
+    try {
+      data = await loginResponse.json();
+    } catch (error) {
+      throw new Error("Failed to login response");
+    }
+    if (isRecord(data) && data.code === "invalid_credentials") {
+      throw new InvalidCredentialsError("Incorrect email or password.");
+    }
+  }
+  throw new Error("Failed to login account");
+}
+export class InvalidCredentialsError extends Error {}
