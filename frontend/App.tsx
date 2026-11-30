@@ -17,6 +17,7 @@ import { RegisterPage } from "./components/RegisterPage";
 import { LoginPage } from "./components/LoginPage";
 import { getCurrentAccount } from "./services/auth";
 import { logoutAccount } from "./services/auth";
+const accountsEnabled = import.meta.env.VITE_ACCOUNTS_ENABLED === "true";
 
 const legacySlugs = new Map([
   ["naszyjnik-sol", "sol-necklace"],
@@ -47,6 +48,7 @@ export function App() {
     }
   }, [pathname, hash]);
   useEffect(() => {
+    if (!accountsEnabled) return;
     let ignore = false;
     async function loadSession() {
       try {
@@ -118,34 +120,42 @@ export function App() {
           >
             🔍 Search
           </button>
-          {isSesionLoading ? (
-            <span role="status">Checking sesion...</span>
-          ) : sesionError ? (
-            <span role="alert">{sesionError}</span>
-          ) : account ? (
-            <span className="min-h-[44px] inline-flex items-center">
-              Signed in
-            </span>
-          ) : (
-            <Link to="/login" className="min-h-[44px] inline-flex items-center">
-              Sign in
-            </Link>
-          )}
-          {account && (
-            <button
-              type="button"
-              disabled={isSigningOut}
-              onClick={handleSignOut}
-            >
-              Sign out
-            </button>
+          {accountsEnabled && (
+            <>
+              {isSesionLoading ? (
+                <span role="status">Checking sesion...</span>
+              ) : sesionError ? (
+                <span role="alert">{sesionError}</span>
+              ) : account ? (
+                <span className="min-h-[44px] inline-flex items-center">
+                  Signed in
+                </span>
+              ) : (
+                <Link
+                  to="/login"
+                  className="min-h-[44px] inline-flex items-center"
+                >
+                  Sign in
+                </Link>
+              )}
+
+              {account && (
+                <button
+                  type="button"
+                  disabled={isSigningOut}
+                  onClick={handleSignOut}
+                >
+                  Sign out
+                </button>
+              )}
+            </>
           )}
 
           <Link to="/cart" className="min-h-[44px] inline-flex items-center">
             Cart ({cartQuantity})
           </Link>
         </nav>
-        {logoutMessage !== "" && (
+        {logoutMessage !== "" && accountsEnabled && (
           <p role="alert" className="text-[#9f2929]">
             {logoutMessage}
           </p>
@@ -237,10 +247,67 @@ export function App() {
               />
             }
           />
-          <Route path="/register" element={<RegisterPage />} />
+          {accountsEnabled && (
+            <>
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/login"
+                element={<LoginPage onSignedIn={setAccount} />}
+              />
+            </>
+          )}
           <Route
-            path="/login"
-            element={<LoginPage onSignedIn={setAccount} />}
+            path="/changelog"
+            element={
+              <section className="max-w-[640px] py-[48px] items-center mx-auto ">
+                <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
+                <div className="divide-y divide-[#e5ddd3]">
+                  <article className="py-6 first:pt-0 last:pb-0">
+                    <time className="block text-sm text-[#6b6259]">
+                      25 November 2026
+                    </time>
+                    <h2 className="mt-2 text-xl font-semibold">
+                      English storefront
+                    </h2>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                      <li>
+                        Browse the store and product catalogue in English.
+                      </li>
+                      <li>
+                        Product prices and delivery costs are now shown in
+                        euros.
+                      </li>
+                      <li>
+                        Open product search from the header and expand the
+                        filters only when you need them.
+                      </li>
+                    </ul>
+                  </article>
+                  <article className="py-6 first:pt-0 last:pb-0">
+                    <time className="block text-sm text-[#6b6259]">
+                      15 November 2026
+                    </time>
+                    <h2 className="mt-2 text-xl font-semibold">
+                      Luma Studio goes live
+                    </h2>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                      <li>
+                        Explore the demo jewellery collection and see which
+                        sizes are available.
+                      </li>
+                      <li>
+                        Add items to your cart, change quantities and try the
+                        demo checkout without creating an account.
+                      </li>
+                      <li>
+                        Choose pickup or courier delivery. No real payments are
+                        taken.
+                      </li>
+                    </ul>
+                  </article>
+                </div>
+              </section>
+            }
           />
         </Routes>
       </main>
@@ -248,6 +315,12 @@ export function App() {
         <p>© 2026 Luma Studio</p>
         <p>Delicate jewellery with a touch of colour.</p>
         <p>Demo store. No real purchases are made.</p>
+        <Link
+          to="/changelog"
+          className="mt-[16px] min-h-[44px] inline-flex items-center w-fit text-[#765341] font-[600] underline"
+        >
+          What's new
+        </Link>
       </footer>
     </>
   );

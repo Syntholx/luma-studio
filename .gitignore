@@ -13,6 +13,8 @@ secrets.json
 appsettings.Production.json
 .env
 .env.*
+!frontend/.env.development
+!frontend/.env.test
 !*.example
 data-protection-keys/
 node_modules/
