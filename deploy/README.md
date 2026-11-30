@@ -1,76 +1,42 @@
-# Wdrożenie demonstracyjne Lumy
+# Luma Studio demo deployment
 
-Status: wdrożono15.11.2026 i potwierdzono działanie publiczne.
-Adres docelowy: https://luma.szymon-michalek.dev. Bez prawdziwych zamówień/płatności.
+The [public demo](https://luma.szymon-michalek.dev/) supports guest orders only, with no real payment or fulfilment. The changelog was deployed on 30 November 2026 in frontend release `4f78ecb`.
 
-Odbiór HTTP asystenta: HTTPS/home200, API200/3 produkty, szczegóły200,
-WebP200/image-webp, JS200/text-javascript, brakujące obrazy/skrypty/API404,
-HTTP308→HTTPS oraz domena TSM200. Autor potwierdził koszyk, odświeżenie,
-checkout i telefon. To ręczny odbiór, nie pełny automatyczny audyt dostępności.
-Źródła VPS: /opt/luma-demo. Kopia bramki: /opt/tsm-demo/deploy/Caddyfile.before-luma,
-stary obraz bramki: tsm-demo-web:before-luma. Nowy obraz bramki zbudowany;
-aktywny Caddy przeładowano bez restartowania API/SQL TSM. Nie nadpisywać kopii.
+## Architecture
 
-## Architektura
+- The existing TSM Caddy gateway owns ports 80 and 443 and terminates HTTPS. The Luma host block in `edge-luma.caddy` proxies to `luma-web:8080` on `tsm-demo_proxy`.
+- Luma runs as its own Compose project under `/opt/luma-demo/deploy`. Neither Luma service publishes a host port. The web service serves the SPA and proxies `/api` to the unique alias `luma-catalog-api` on Luma's private backend network.
+- The backend uses subnet `172.30.22.0/24`. The API trusts the web proxy at `172.30.22.2` for client IP handling. Guest orders use the persistent `order-data` volume; do not remove it during releases.
+- Account features are enabled for local development and frontend tests. The public web image is built without `VITE_ACCOUNTS_ENABLED=true`, and the production API leaves `Accounts__Enabled` disabled. Do not enable either as part of a routine deployment.
 
-Istniejący Caddy TSM zajmuje80/443 i kończy HTTPS. Blok edge-luma.caddy przekazuje
-wyłącznie domenę Lumy do luma-web:8080 przez istniejącą sieć tsm-demo_proxy.
-Luma ma osobny projekt compose, kontener web z dist oraz API z katalogiem.
-API jest tylko w sieci backend Lumy; żaden kontener Lumy nie publikuje portów.
-Proxy używa unikalnego aliasu luma-catalog-api, nie ogólnego api: web widzi też
-sieć TSM, w której api wskazuje inny serwis. Ogólne nazwy mogą kolidować.
-Nie podłączać API Lumy do sieci SQL TSM. Wersja15.11 nie miała bazy Lumy;
-aktualizacja16.11 dodaje osobne SQLite i wolumen, opisana na końcu tego pliku.
-Lokalny proxy Vite nie jest używany: /api obsługuje produkcyjny Caddy Lumy.
-Brakujące /assets i /images zwracają404, nie HTML strony. Trasy SPA dostają index.
+## Web-only releases
 
-## Przygotowanie
+Build from the intended Git commit in a separate staging directory on the VPS and tag the image with the release identifier. Before changing the active tag, save the currently running image ID under a rollback tag.
 
-- DNS A luma → adres VPS; nie dodawać AAAA bez sprawdzonego IPv6.
-- Na pierwsze uruchomienie DNS-only upraszcza sprawdzenie certyfikatu i origin.
-- Docker Compose i istniejąca sieć tsm-demo_proxy wymagane.
-- Przenieść źródła do osobnego /opt/luma-demo; bez node_modules/dist/.git/bin/obj
-  i assets/source-images. Oryginalne PNG nie są potrzebne w obrazie.
-- Z katalogu deploy: docker compose config --quiet, następnie docker compose build
-  i docker compose up -d. Nie uruchamiać down na projekcie TSM.
+```sh
+sudo docker build -f deploy/Dockerfile.web -t "luma-demo-web:$release" .
+```
 
-## Przed zmianą bramki
+Run the build from the staged repository root with `release` set to the intended tag. Then, from `/opt/luma-demo/deploy`:
 
-Sprawdzić wewnętrznie z kontenera bramki http://luma-web:8080/ oraz /api/products
-z Host:luma.szymon-michalek.dev. Potwierdzić JSON, obraz WebP, trasę szczegółów,
-404 brakującego obrazu, poprawny Content-Type modułu JS i404 nieznanego endpointu.
-Sprawdzić logs Lumy. depends_on nie zastępuje gotowości API.
+```sh
+previous=$(sudo docker inspect luma-demo-web-1 --format '{{.Image}}') &&
+sudo docker image tag "$previous" "luma-demo-web:before-$release" &&
+sudo docker image tag "luma-demo-web:$release" luma-demo-web:local &&
+sudo docker compose up -d --no-deps --no-build --pull never web
+```
 
-## Bramka TSM i trwałość
+The release commands leave Luma's API, order volume and the TSM stack untouched. To roll back, retag the saved image as `luma-demo-web:local` and repeat the same web-only Compose command.
 
-Przed zmianą zapisać kopię /opt/tsm-demo/deploy/Caddyfile i obrazu web TSM
-pod osobnym tagiem; porównać plik źródłowy z aktywnym w kontenerze.
-Nie nadpisywać sekcji tsm.szymon-michalek.dev ani globalnego email.
-Dodać wyłącznie blok edge-luma.caddy. Walidować caddy validate wewnątrz bramki.
-Zbudować tylko web TSM, żeby nowy Caddyfile znalazł się również w obrazie
-na przyszłe recreate. API/SQL TSM nie przebudowywać ani nie restartować.
-Aktywną konfigurację podmienić dopiero po walidacji, następnie caddy reload
---config /etc/caddy/Caddyfile --adapter caddyfile. Nie używać compose up dla TSM,
-jeśli wystarczy reload. Konfiguracja w zmienionym kontenerze przetrwa restart,
-a zbudowany obraz i źródło zapewnią ją również po odtworzeniu kontenera.
-Nie traktować samego docker cp jako trwałego wdrożenia.
+## Verify the release
 
-Rollback: przywrócić źródłowy Caddyfile z kopii, skopiować do bramki, validate/reload,
-przywrócić poprzedni tag obrazu web TSM. Nie usuwać wolumenów certyfikatów ani SQL.
+- Check the homepage, product routes and `/changelog` over HTTPS, including a direct refresh on each SPA route.
+- Confirm `/api/products` returns JSON; check that assets have the correct content type and missing assets and unknown API endpoints return 404 rather than the SPA shell.
+- Check the cart and guest checkout with fictional details. Confirm the public UI does not show account controls or request `/api/auth/me`.
+- If the edge gateway was changed, also verify the TSM domain.
 
-## Odbiór publiczny
+## Gateway changes
 
-Sprawdzić HTTPS i przekierowanieHTTP, katalogJSON, obrazy, wejście/F5 na szczegółach,
-koszyk, checkout z fikcyjnymi danymi, błędy API, konsolę oraz regresję domeny TSM.
-Publiczny koszyk nadal jest wyłącznie lokalnym zapisem przeglądarki.
-Następne wdrożenia: tylko projekt Lumy, docker compose build i up -d --no-deps
-dla zmienionej usługi. Nie przejmować ani nie zamykać portów bramki.
-# Aktualizacja zamówień przygotowana16.11.2026 — jeszcze niewdrożona
+Routine Luma releases do not change the gateway. If a gateway change is needed, back up the active configuration and running image, preserve the TSM host block and global settings, and validate the candidate Caddyfile before reloading. Keep the matching source and image for a future container recreation; copying a file into a running container alone is not a durable release. Do not restart TSM API or SQL or remove certificate volumes.
 
-Nowa konfiguracja wymaga trwałego wolumenu order-data (UID1654) oraz podsieci
-backend172.30.22.0/24. Przed wdrożeniem sprawdź dostępność podsieci na VPS;
-istniejącą sieć backend Lumy trzeba kontrolowanie odtworzyć. Nie wystarczy
-odtworzenie samego API. Nie usuwać wolumenów ani kontenerów/sieci TSM.
-Web ufa tylko bramce172.30.20.2; API tylko web172.30.22.2 przy ustalaniu IP
-do limitu POST. Szczegóły i kontrakt: [ORDERS_API](../docs/ORDERS_API.md).
-Nie wystawiać portu API ani SQLite publicznie. Frontend nie wysyła jeszcze POST.
+See the [order API contract](../docs/ORDERS_API.md) and [account API contract](../docs/ACCOUNTS_API.md) for backend behavior.

@@ -7,6 +7,7 @@ A responsive jewellery storefront built with React, TypeScript and Tailwind CSS,
 ## What to try
 
 - Browse the collection, search by name, and filter or sort the catalogue.
+- See recent public updates on the [What's new page](https://luma.szymon-michalek.dev/changelog).
 - Select a product variant and quantity. Unavailable variants cannot be purchased.
 - Add items to the cart, change quantities and reload the page. The cart is saved in the browser.
 - Place a guest demo order in EUR using fictional details, such as `demo@example.test`. Choose a pickup point (e.g. `DEMO01`) or courier delivery. No real payments or fulfilment take place.
@@ -17,7 +18,7 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 - **Frontend:** React, TypeScript, Tailwind CSS and Vite. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
 - **Backend:** .NET 10, ASP.NET Core and SQLite. Demo orders expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
-- **In development:** registration, sign-in, sign-out and session endpoints are implemented in the backend, but not connected to the storefront or enabled in the public demo. Customer order history and an admin panel are planned.
+- **Local only:** registration, sign-in, session restoration and sign-out are connected to the storefront. Account routes and session checks are disabled in the public build. A customer account page, order history and an admin panel are planned.
 
 ## Run locally
 
