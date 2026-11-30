@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { render, act, screen } from "@testing-library/react";
+import { render, act, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "../App";
 import { afterEach } from "vitest";
@@ -7,12 +7,14 @@ import { StrictMode } from "react";
 import { products } from "../products";
 import userEvent from "@testing-library/user-event";
 import { getCurrentAccount } from "../services/auth";
+import { logoutAccount } from "../services/auth";
 vi.mock("../services/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/auth")>();
 
   return {
     ...actual,
     getCurrentAccount: vi.fn().mockResolvedValue(null),
+    logoutAccount: vi.fn().mockResolvedValue(undefined),
   };
 });
 afterEach(() => {
@@ -426,7 +428,7 @@ test("shows signed-in status when the session returns an account", async () => {
   expect(await screen.findByText("Signed in")).toBeInTheDocument();
 });
 
-test("", async () => {
+test("sign in accout", async () => {
   vi.mocked(getCurrentAccount);
   const fetchMock = vi
     .fn<typeof fetch>()
@@ -439,4 +441,57 @@ test("", async () => {
   );
   const signInLink = await screen.findByRole("link", { name: "Sign in" });
   expect(signInLink).toHaveAttribute("href", "/login");
+});
+
+test("logout account", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+  });
+
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+
+  const signOut = await screen.findByRole("button", { name: "Sign out" });
+  const user = userEvent.setup();
+  await user.click(signOut);
+  const SignInLink = await screen.findByRole("link", { name: "Sign in" });
+  expect(signOut).not.toBeInTheDocument();
+  expect(SignInLink).toHaveAttribute("href", "/login");
+  expect(logoutAccount).toBeCalledTimes(1);
+});
+test("logout acount with errors", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+  });
+
+  vi.mocked(logoutAccount).mockRejectedValueOnce(new Error("Network error"));
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+  const user = userEvent.setup();
+  const signOut = await screen.findByRole("button", { name: "Sign out" });
+  await user.click(signOut);
+  const header = screen.getByRole("banner");
+  expect(await within(header).findByRole("alert")).toHaveTextContent(
+    "Could not sign out. Try again.",
+  );
+  expect(signOut).toBeEnabled();
+  expect(signOut).toBeInTheDocument();
+  const SignInLink = await screen.queryByRole("link", { name: "Sign in" });
+  expect(SignInLink).not.toBeInTheDocument();
 });

@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { RegisterPage } from "./components/RegisterPage";
 import { LoginPage } from "./components/LoginPage";
 import { getCurrentAccount } from "./services/auth";
+import { logoutAccount } from "./services/auth";
 
 const legacySlugs = new Map([
   ["naszyjnik-sol", "sol-necklace"],
@@ -80,6 +81,21 @@ export function App() {
     cartQuantity,
     cart,
   } = useCart({ catalogProducts });
+  const [isSigningOut, setSigningOut] = useState(false);
+  const [logoutMessage, setLogoutMessage] = useState("");
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setLogoutMessage("");
+    try {
+      await logoutAccount();
+      setAccount(null);
+    } catch (error) {
+      setLogoutMessage("Could not sign out. Try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <>
@@ -115,10 +131,25 @@ export function App() {
               Sign in
             </Link>
           )}
+          {account && (
+            <button
+              type="button"
+              disabled={isSigningOut}
+              onClick={handleSignOut}
+            >
+              Sign out
+            </button>
+          )}
+
           <Link to="/cart" className="min-h-[44px] inline-flex items-center">
             Cart ({cartQuantity})
           </Link>
         </nav>
+        {logoutMessage !== "" && (
+          <p role="alert" className="text-[#9f2929]">
+            {logoutMessage}
+          </p>
+        )}
       </header>
 
       <main className="max-w-[1120px] mx-auto px-[24px]">

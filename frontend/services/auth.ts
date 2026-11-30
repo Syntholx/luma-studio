@@ -95,3 +95,15 @@ export async function getCurrentAccount() {
 
   throw new Error("Could not check the current session.");
 }
+
+export async function logoutAccount() {
+  const logoutResponse = await fetch("/api/auth/logout", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "X-Luma-Action": "logout",
+    },
+  });
+  if (logoutResponse.status === 204) return;
+  throw new Error("There was a problem logging out");
+}

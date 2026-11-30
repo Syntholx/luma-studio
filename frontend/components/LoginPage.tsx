@@ -5,7 +5,11 @@ import { InvalidCredentialsError } from "../services/auth";
 export function LoginPage(props: {
   onSignedIn: (account: { id: string; email: string }) => void;
 }) {
-  const [loginMessage, setLoginMessage] = useState("");
+  const [loginMessage, setLoginMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -15,24 +19,25 @@ export function LoginPage(props: {
     if (typeof email !== "string" || typeof password !== "string") return;
     const normalizedEmail = email.trim().toLowerCase();
     const form = event.currentTarget;
-    setLoginMessage("");
+    setLoginMessage(null);
     try {
       setIsSubmitting(true);
       const account = await loginAccount(normalizedEmail, password);
-      await props.onSignedIn(account);
-      setLoginMessage("Signed in");
+      props.onSignedIn(account);
+      setLoginMessage({ type: "success", text: "Signed in" });
       form.reset();
     } catch (error) {
       if (error instanceof InvalidCredentialsError) {
-        setLoginMessage("Incorrect email or password");
+        setLoginMessage({ type: "error", text: "Incorrect email or password" });
         return;
       }
-      setLoginMessage("Could not login account");
+      setLoginMessage({ type: "error", text: "Could not login account" });
       return;
     } finally {
       setIsSubmitting(false);
     }
   }
+
   return (
     <section className="max-w-[480px] py-[48px] items-center mx-auto">
       <h1 className="font-[600] text-[28px] mb-[24px]">Sign in</h1>
@@ -66,10 +71,13 @@ export function LoginPage(props: {
         >
           {isSubmitting ? "Logging in..." : "Sign in"}
         </button>
-        {loginMessage !== "" && (
+        {loginMessage?.type === "error" && (
           <p role="alert" className="text-[#9f2929]">
-            {loginMessage}
+            {loginMessage.text}
           </p>
+        )}
+        {loginMessage?.type === "success" && (
+          <p role="status">{loginMessage.text}</p>
         )}
       </form>
     </section>

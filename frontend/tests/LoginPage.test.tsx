@@ -30,9 +30,9 @@ test("shows an error and keeps the email after a failed sign-in.", async () => {
   );
   await user.type(screen.getByLabelText("Password"), "Demo!Luma4827");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(
-    await screen.findByText("Incorrect email or password"),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Incorrect email or password",
+  );
   expect(onSignedIn).toHaveBeenCalledTimes(0);
   expect(screen.getByLabelText("Email address")).toHaveValue(
     "luma-register-check@example.test",
@@ -57,7 +57,7 @@ test("sucess login and clear form", async () => {
   );
   await user.type(screen.getByLabelText("Password"), "Demo!Luma4827");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(await screen.findByText("Signed in")).toBeInTheDocument();
+  expect(await screen.findByRole("status")).toHaveTextContent("Signed in");
   expect(onSignedIn).toHaveBeenCalledWith({
     id: "account-1",
     email: "luma-register-check@example.test",
