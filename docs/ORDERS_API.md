@@ -1,29 +1,18 @@
-# Kontrakt zamówień demonstracyjnych — v1
+# Demo Orders API — v1
 
-Uzgodniony 16.11.2026. Backend przygotowany przez asystenta; frontend nadal
-zatwierdza lokalnie. Integracja frontendowa jest zadaniem następnej sesji.
-Zmiany nie są automatycznie wdrożone na VPS po zapisaniu plików ani pushu.
+The storefront submits demo orders to the API. Committing or pushing changes does not deploy them to the VPS.
 
-## Zakres i dane demo
+## Scope and retention
 
-Bez kont, płatności, rezerwacji stanu magazynowego, e-maili, faktur i adresów.
-Kurier to symulacja, nie prawdziwe zlecenie wysyłki. Nie podawaj prawdziwych danych.
-Serwer przyjmuje wyłącznie adresy e-mail z domeną kończącą się na .test, .invalid
-lub .example, np. demo@example.test. Nie przechowuje ani nie zwraca imienia/e-maila;
-obejmuje je jednokierunkowy skrót normalizowanego żądania do idempotencji.
+Demo orders do not trigger payments, stock reservations, email, invoicing or real shipping. Do not enter real personal data. Order emails must use a fictional domain ending in `.test`, `.invalid` or `.example`, such as `demo@example.test`.
 
-SQLite przechowuje podsumowanie, skrót żądania, klucz i termin ważności.
-Rekordy wygasają po 24 godzinach. Są usuwane przy uruchomieniu, przed zapisem
-oraz co minutę podczas działania API (najpóźniej pierwszy cykl po terminie).
-Gdy API jest wyłączone, usuwanie nastąpi przy kolejnym uruchomieniu.
-secure_delete włączone; retencja nie usuwa zewnętrznych kopii/backupów dysku.
-Demo nie tworzy backupów zamówień. Brak publicznego odczytu/listy zamówień.
+SQLite stores the confirmation, a fingerprint of the normalized request, the idempotency key, the expiry time and an optional account ID. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
 
-## Żądanie
+Orders expire after 24 hours. Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The demo does not create order backups. There is no public order lookup or listing endpoint.
 
-`POST /api/orders`, `Content-Type: application/json`, maksymalnie 16 KiB w Kestrel.
-Wymagany nagłówek `Idempotency-Key`: losowy UUID w zapisie z myślnikami,
-np. wynik `crypto.randomUUID()` w przeglądarce.
+## Request
+
+`POST /api/orders` with `Content-Type: application/json`. Kestrel limits the body to 16 KiB. Send a random hyphenated UUID in the `Idempotency-Key` header, for example one generated with `crypto.randomUUID()`.
 
 ```json
 {
@@ -31,33 +20,22 @@ np. wynik `crypto.randomUUID()` w przeglądarce.
   "email": "demo@example.test",
   "deliveryMethodId": "pickup",
   "pickupPoint": "DEMO01",
-  "items": [
-    { "variantId": 202, "quantity": 1 }
-  ]
+  "items": [{ "variantId": 202, "quantity": 1 }]
 }
 ```
 
-- customerName: string, trim, 1–80 znaków, bez znaków sterujących.
-- email: string, trim, poprawny format, maks. 254 znaków, fikcyjna domena powyżej.
-- deliveryMethodId: dokładnie pickup lub courier.
-- pickupPoint: pickup wymaga kodu po trim, 1–30 znaków ASCII: litery/cyfry/myślnik.
-  Dla courier null, brak pola albo pusty tekst; niepusty kod to błąd.
-- items: 1–20 różnych wariantów. variantId: dodatnia liczba całkowita;
-  quantity: całkowita 1–10. Duplikaty ID są błędem, klient scala pozycje.
-- Nie wysyłamy cen, nazw produktów, productId ani sum. Dodatkowe pola są ignorowane,
-  nigdy nie wpływają na wycenę. API znajduje produkt na podstawie wariantu.
-- Kolejność pozycji jest normalizowana po variantId; teksty są trimowane.
+- `customerName`: trimmed string, 1–80 characters, no control characters.
+- `email`: trimmed, valid address, at most 254 characters, with a fictional domain as described above.
+- `deliveryMethodId`: exactly `pickup` or `courier`.
+- `pickupPoint`: required for pickup; after trimming, 1–30 ASCII letters, digits or hyphens. For courier, omit it or send `null` or an empty string.
+- `items`: 1–20 distinct variants. Each `variantId` is a positive integer and each `quantity` is an integer from 1 to 10. Combine duplicate variants before submitting.
+- Do not send prices, product names, product IDs, totals or an account ID. Extra fields are ignored. The API resolves products from variant IDs, sorts items by variant ID and calculates prices itself.
 
-Pickup kosztuje 9,99 EUR, kurier 14,99 EUR. Od sumy produktów **>= 200 EUR**
-obie metody są bezpłatne. Cena pozycji pochodzi z wariantu, nie ceny bazowej produktu.
-Serwer używa decimal; JSON zawiera liczby, frontend formatuje je jako walutę.
+Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the product subtotal is **at least EUR 200**. Line prices use the selected variant price. The server uses decimal arithmetic and returns JSON numbers; the frontend formats them as currency.
 
-## Sukces
+## Success
 
-Nowe zamówienie: `201 application/json`. Powtórzenie identycznego żądania:
-`200 application/json`, ten sam dokument, numer i czas. Cache-Control: no-store.
-Nagłówek `Idempotency-Replayed`: false dla nowego, true dla powtórzonego.
-Nie ma Location ani endpointu GET służącego pobraniu zamówienia.
+A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header or order GET endpoint.
 
 ```json
 {
@@ -69,7 +47,7 @@ Nie ma Location ani endpointu GET służącego pobraniu zamówienia.
   "items": [{
     "productId": 1,
     "variantId": 202,
-    "name": "Bransoletka Aura",
+    "name": "Aura Bracelet",
     "size": "M",
     "unitPrice": 94.50,
     "quantity": 1,
@@ -78,89 +56,54 @@ Nie ma Location ani endpointu GET służącego pobraniu zamówienia.
   "totalQuantity": 1,
   "totalPrice": 94.50,
   "deliveryMethodId": "pickup",
-  "deliveryName": "Punkt odbioru",
+  "deliveryName": "Pickup point",
   "deliveryPrice": 9.99,
   "pickupPoint": "DEMO01",
   "grandTotal": 104.49
 }
 ```
 
-Numer jest losowy; przykład powyżej nie jest rzeczywistym numerem.
-Podsumowanie jest migawką wyceny chwili utworzenia, nie późniejszego katalogu.
+The example ID is illustrative. The confirmation reflects prices at creation time, not later catalogue changes.
 
-## Błędy
+## Account ownership
 
-Błędy aplikacji to `application/problem+json`. Pola status, title i kod `code`
-służą rozpoznaniu błędu; nie opieramy logiki na dokładnym tekście komunikatu.
-Walidacja zawiera errors: obiekt klucz -> tablica komunikatów.
+When accounts are enabled, the server associates a new order with the account identified by a valid session cookie. The submitted email is contact data, not proof of ownership. Without a valid session, or when accounts are disabled, the order is stored as a guest order. Existing orders are not reassigned.
 
-| Status | code | Znaczenie |
+Replays require the same normalized order details and the same owner: the same account, or a guest for an original guest order. An ownership mismatch returns `409 idempotency_conflict` without disclosing the original confirmation. The request and confirmation schemas are unchanged.
+
+## Errors
+
+Application errors use `application/problem+json`. Use the HTTP status and `code` for branching, not the wording of `title`. Validation errors include an `errors` object mapping fields to arrays of messages.
+
+| Status | Code | Meaning |
 | --- | --- | --- |
-| 400 | invalid_idempotency_key | Brak/poprawny format klucza wymagany |
-| 400 | validation_failed | Nieprawidłowe dane, ilość, duplikaty, dostawa |
-| 400 | invalid_request | Niepoprawny JSON/typy; niektóre błędy protokołu mają tylko standardowe ProblemDetails |
-| 409 | items_unavailable | Brak wariantu lub wariant niedostępny; errors pod variants.ID |
-| 409 | idempotency_conflict | Ten klucz ma już zapisane inne dane |
-| 429 | rate_limited | Limit prób; Retry-After podaje sekundy |
-| 500 | server_error | Niepotwierdzony wynik; ponowienie z tym samym kluczem |
+| 400 | `invalid_idempotency_key` | Missing or invalid idempotency key |
+| 400 | `validation_failed` | Invalid fields, quantities, duplicate variants or delivery details |
+| 400 | `invalid_request` | Invalid JSON or types; some protocol errors only include standard Problem Details fields |
+| 409 | `items_unavailable` | Missing or unavailable variant; error keys are `variants.ID` |
+| 409 | `idempotency_conflict` | Key already used with different details or a different owner |
+| 429 | `rate_limited` | Too many attempts; `Retry-After` gives the wait in seconds |
+| 500 | `server_error` | Unconfirmed outcome; retry with the same key |
 
-Zbyt duże ciało: 413, nieprawidłowy Content-Type: 415. Proxy i awaria sieci mogą
-zwrócić inny format lub nie zwrócić odpowiedzi; UI musi mieć ogólny komunikat.
+An oversized request may return 413 and an unsupported content type may return 415. Proxies and network failures may return a different format or no response, so the UI needs a generic fallback.
 
-```json
-{
-  "title": "Nie można zatwierdzić zamówienia demonstracyjnego.",
-  "status": 400,
-  "code": "validation_failed",
-  "errors": { "pickupPoint": ["Podaj fikcyjny kod punktu."] }
-}
-```
+## Retry behavior
 
-## Idempotencja i zachowanie frontendu
+1. After validation, generate a key and keep a snapshot of the request. Disable duplicate submissions while the request is in flight.
+2. The lookup and insert are atomic, including concurrent attempts. The same key, owner and normalized details replay the original confirmation.
+3. Network failures, timeouts and 500 responses do not prove that the order was not saved. Keep the key and snapshot, and retry unchanged under the same session state. Aborting a request does not undo a server write.
+4. Do not automatically generate a new key after an idempotency conflict, or allow editing while the result is still uncertain. For a definite validation error, the user can correct the order and make a new attempt. After a 429, respect `Retry-After`.
+5. Show confirmation and empty the cart only after a validated 200 or 201 response. Do not clear the cart merely because the request finished.
+6. Do not retry indefinitely: after expiry, the old key can create a new order. The current pending attempt lives in the checkout component; restoring the local cart after a page reload does not restore that attempt.
 
-1. Przy poprawnym formularzu utwórz klucz i migawkę żądania. Zablokuj powtórny submit.
-2. Ten sam klucz + te same znormalizowane dane zwracają wcześniejsze zamówienie.
-   Sprawdzenie i zapis są atomowe w transakcji SQLite, także przy równoległych próbach.
-3. Błąd sieci/timeout/500 NIE oznacza braku zapisu. Zachowaj klucz i migawkę;
-   ponawiaj identyczne żądanie z tym samym kluczem. Samo AbortController nie cofa zapisu.
-4. Nie zmieniaj automatycznie klucza po 409 idempotency_conflict — to błąd przepływu.
-   Po niepewnym wyniku nie pozwalaj edytować zamówienia przed rozstrzygnięciem próby.
-5. Po jednoznacznym błędzie walidacji nic nie zapisano. Użytkownik może poprawić
-   dane; poprawione zamówienie jest nową próbą. Po 429 odczekaj Retry-After.
-6. Dopiero poprawne 200/201 + zweryfikowana odpowiedź pozwalają pokazać potwierdzenie
-   z API i wyczyścić koszyk. Nie czyść go w finally, po kliknięciu ani po fetch bez kontroli statusu.
-7. Ochrona powtórzenia jest ograniczona retencją 24h. Po expiresAt rekord i klucz
-   znikają; stare ponowienie może utworzyć nowe demo. Nie ponawiaj bezterminowo.
+An idempotency key is not a login credential or an authorization mechanism. Do not publish it.
 
-Klucz nie jest sekretem logowania ani mechanizmem autoryzacji. Nie należy go
-publikować; umożliwia ponowne odebranie własnego podsumowania z identycznym żądaniem.
-Początkowo pending request może żyć w stanie komponentu. Jeśli chcemy odporność na
-F5/utracenie karty, trzeba osobno zaprojektować zapis klucza i migawki oraz jego usuwanie;
-obecny localStorage koszyka tego nie zapewnia. Bez takiego zapisu nie obiecujemy
-idempotencji po odświeżeniu całej strony.
+## Limits and configuration
 
-## Limity i konfiguracja
+The API allows five POST attempts per minute per IP, using a fixed window with no queue. Retries and invalid POSTs count; catalogue GETs do not. The limit is per instance and resets on restart. Users behind the same NAT may share a limit. The API does not log order request bodies.
 
-5 prób POST/minutę na adres IP, stałe okno, bez kolejki. Powtórzenia i błędne
-żądania też zużywają limit; GET katalogu nie. Limit jest w pamięci jednej instancji,
-resetuje się przy restarcie. To podstawowa ochrona demo, nie pełna ochrona DDoS.
-Wspólny adres NAT może oznaczać wspólny limit. Nie logujemy ciała żądania.
+The local database defaults to `src/LumaStudio.Api/data/orders.db` when running the API project. Override it with `Orders__DatabasePath`. Compose mounts the persistent `order-data` volume at `/var/lib/luma-orders` (UID 1654). Keep the volume across releases to preserve orders and replay records.
 
-Lokalnie baza domyślnie `src/LumaStudio.Api/data/orders.db` przy dotnet run;
-ignorowana przez Git. `Orders__DatabasePath` zmienia ścieżkę.
-Compose montuje order-data do /var/lib/luma-orders, właściciel UID1654.
-Nie usuwać wolumenu przy aktualizacji. Zmiana obrazu nie resetuje idempotencji.
+The API trusts `X-Forwarded-For` only from the configured `Orders__KnownProxy` (the Compose web service at `172.30.22.2`). The web service trusts the existing edge gateway at `172.30.20.2`. Do not trust arbitrary forwarding headers or private networks. If you add Cloudflare proxying, verify trusted ranges separately; do not accept arbitrary `CF-Connecting-IP` headers.
 
-API ufa X-Forwarded-For tylko od skonfigurowanego proxy `Orders__KnownProxy`
-(w compose web172.30.22.2). Web ufa tylko istniejącej bramce172.30.20.2 i przekazuje
-wyliczony client_ip. Nie włączać zaufania do dowolnych nagłówków/prywatnych sieci.
-Przy Cloudflare proxy źródłem może być adres Cloudflare; nie ufamy dowolnemu
-CF-Connecting-IP. Osobna konfiguracja zaufanych zakresów wymaga osobnej weryfikacji.
-
-Zmiana podsieci backend na172.30.22.0/24 wymaga sprawdzenia konfliktów i kontrolowanego
-odtworzenia **wyłącznie sieci/kontenerów Lumy** przy przyszłym wdrożeniu. Nie ruszać
-sieci TSM ani bazy TSM. Brak wdrożenia w tej sesji.
-
-Wzorce: [ASP.NET rate limiting](https://learn.microsoft.com/aspnet/core/performance/rate-limit?view=aspnetcore-10.0),
-[zaufane proxy](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0),
-[Caddy trusted proxies](https://caddyserver.com/docs/caddyfile/options#trusted-proxies).
+The Luma backend uses `172.30.22.0/24`. Check for conflicts before changing the subnet and recreate only the affected Luma network and services. Leave TSM networks and databases alone. See the [deployment notes](../deploy/README.md).

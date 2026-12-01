@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 public sealed class AccountTests
@@ -24,6 +25,58 @@ public sealed class AccountTests
 
     private static string ReadCookie(HttpResponseMessage response) =>
         response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+    [Fact]
+    public async Task Order_ownership_comes_from_session_and_prevents_cross_owner_replay()
+    {
+        using var factory = new DemoApiFactory();
+        using var host = CreateHost(factory);
+        using var client = Client(host);
+        using var registration = await client.PostAsJsonAsync("/api/auth/register", new { email = Email, password = Password });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var accountId = (await registration.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        var cookie = ReadCookie(registration);
+        using var otherRegistration = await client.PostAsJsonAsync("/api/auth/register", new { email = "other@example.test", password = Password });
+        Assert.Equal(HttpStatusCode.Created, otherRegistration.StatusCode);
+
+        async Task<HttpResponseMessage> Place(string key, string? session)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders")
+            {
+                Content = JsonContent.Create(new {
+                    customerName = "Demo", email = "contact@example.test", deliveryMethodId = "courier",
+                    items = new[] { new { variantId = 202, quantity = 1 } },
+                    accountId = "not-a-trusted-owner"
+                })
+            };
+            request.Headers.Add("Idempotency-Key", key);
+            if (session is not null) request.Headers.Add("Cookie", session);
+            return await client.SendAsync(request);
+        }
+
+        var key = Guid.NewGuid().ToString("D");
+        var guestKey = Guid.NewGuid().ToString("D");
+        using var created = await Place(key, cookie);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.False((await created.Content.ReadFromJsonAsync<JsonElement>()).TryGetProperty("accountId", out _));
+        using var replayed = await Place(key, cookie);
+        Assert.Equal(HttpStatusCode.OK, replayed.StatusCode);
+        using var other = await Place(key, ReadCookie(otherRegistration));
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+        using var anonymous = await Place(key, null);
+        Assert.Equal(HttpStatusCode.Conflict, anonymous.StatusCode);
+        using var guest = await Place(guestKey, null);
+        Assert.Equal(HttpStatusCode.Created, guest.StatusCode);
+
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = factory.DatabasePath }.ToString());
+        db.Open();
+        using var query = db.CreateCommand();
+        query.CommandText = "SELECT AccountId FROM DemoOrders WHERE IdempotencyKey = $key";
+        var keyParameter = query.Parameters.AddWithValue("$key", key);
+        Assert.Equal(accountId, Assert.IsType<string>(query.ExecuteScalar()));
+        keyParameter.Value = guestKey;
+        Assert.Equal(DBNull.Value, query.ExecuteScalar());
+    }
 
     [Fact]
     public async Task Production_auth_is_disabled_without_opt_in()

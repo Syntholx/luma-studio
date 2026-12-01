@@ -46,6 +46,7 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 var app = builder.Build();
+var accountsEnabled = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Accounts:Enabled");
 app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 {
     var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -86,7 +87,10 @@ app.MapPost("/api/orders", (OrderRequest request, HttpContext context, OrderStor
     try
     {
         var normalized = Orders.Normalize(request);
-        var result = store.Create(key.ToString("D"), normalized);
+        var accountId = accountsEnabled
+            ? context.RequestServices.GetRequiredService<AccountStore>().Current(context)?.Id
+            : null;
+        var result = store.Create(key.ToString("D"), normalized, accountId);
         if (result.Conflict)
             return Results.Problem(statusCode: 409, title: "This key has already been used for different order details.",
                 extensions: new Dictionary<string, object?> { ["code"] = "idempotency_conflict" });
@@ -100,7 +104,7 @@ app.MapPost("/api/orders", (OrderRequest request, HttpContext context, OrderStor
             extensions: new Dictionary<string, object?> { ["code"] = exception.Code });
     }
 }).RequireRateLimiting("orders");
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Accounts:Enabled"))
+if (accountsEnabled)
     app.MapAccounts();
 app.Run();
 public partial class Program { }
