@@ -332,20 +332,22 @@ export function App() {
               </section>
             }
           />
-          <Route
-            path="/account"
-            element={
-              isSessionLoading ? (
-                <span role="status">Checking session...</span>
-              ) : sessionError ? (
-                <span role="alert">{sessionError}</span>
-              ) : account ? (
-                <AccountPage email={account.email} />
-              ) : (
-                <Navigate replace to="/login" />
-              )
-            }
-          />
+          {accountsEnabled && (
+            <Route
+              path="/account"
+              element={
+                isSessionLoading ? (
+                  <span role="status">Checking session...</span>
+                ) : sessionError ? (
+                  <span role="alert">{sessionError}</span>
+                ) : account ? (
+                  <AccountPage email={account.email} />
+                ) : (
+                  <Navigate replace to="/login" />
+                )
+              }
+            />
+          )}
         </Routes>
       </main>
       <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px]">
