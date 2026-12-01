@@ -1,4 +1,5 @@
 import { HomePage } from "./components/HomePage";
+import { AccountPage } from "./components/AccountPage";
 import {
   Navigate,
   Routes,
@@ -36,8 +37,8 @@ function LegacyProductRedirect() {
 }
 
 export function App() {
-  const [isSesionLoading, setIsSesionLoading] = useState(true);
-  const [sesionError, setSesionError] = useState("");
+  const [isSessionLoading, setIsSessionLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
   const [account, setAccount] = useState<{ id: string; email: string } | null>(
     null,
   );
@@ -58,11 +59,11 @@ export function App() {
         }
       } catch (error) {
         if (!ignore) {
-          setSesionError("Could not check your session.");
+          setSessionError("Could not check your session.");
         }
       } finally {
         if (!ignore) {
-          setIsSesionLoading(false);
+          setIsSessionLoading(false);
         }
       }
     }
@@ -106,7 +107,10 @@ export function App() {
           Luma Studio
         </Link>
 
-        <nav aria-label="Main navigation" className="flex gap-6">
+        <nav
+          aria-label="Main navigation"
+          className="flex gap-x-2 gap-y-1 md:gap-6 flex-wrap justify-center"
+        >
           <Link
             to="/#collection"
             className="min-h-[44px] inline-flex items-center"
@@ -114,6 +118,7 @@ export function App() {
             Collection
           </Link>
           <button
+            className="whitespace-nowrap"
             type="button"
             aria-expanded={isSearchOpen}
             onClick={() => setIsSearchOpen((open) => !open)}
@@ -122,13 +127,22 @@ export function App() {
           </button>
           {accountsEnabled && (
             <>
-              {isSesionLoading ? (
-                <span role="status">Checking sesion...</span>
-              ) : sesionError ? (
-                <span role="alert">{sesionError}</span>
-              ) : account ? (
+              {isSessionLoading ? (
+                <span role="status">Checking session...</span>
+              ) : sessionError ? null : account ? (
                 <span className="min-h-[44px] inline-flex items-center">
-                  Signed in
+                  <Link
+                    to="/account"
+                    className="inline-flex items-center gap-2"
+                  >
+                    Account
+                    <img
+                      src="/images/icons/user.svg"
+                      alt=""
+                      width={20}
+                      height={20}
+                    />
+                  </Link>
                 </span>
               ) : (
                 <Link
@@ -141,6 +155,7 @@ export function App() {
 
               {account && (
                 <button
+                  className="whitespace-nowrap"
                   type="button"
                   disabled={isSigningOut}
                   onClick={handleSignOut}
@@ -151,13 +166,21 @@ export function App() {
             </>
           )}
 
-          <Link to="/cart" className="min-h-[44px] inline-flex items-center">
+          <Link
+            to="/cart"
+            className="min-h-[44px] inline-flex items-center whitespace-nowrap"
+          >
             Cart ({cartQuantity})
           </Link>
         </nav>
         {logoutMessage !== "" && accountsEnabled && (
           <p role="alert" className="text-[#9f2929]">
             {logoutMessage}
+          </p>
+        )}
+        {sessionError !== "" && pathname !== "/account" && (
+          <p className="text-[#9f2929]" role="alert">
+            {sessionError}
           </p>
         )}
       </header>
@@ -307,6 +330,20 @@ export function App() {
                   </article>
                 </div>
               </section>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              isSessionLoading ? (
+                <span role="status">Checking session...</span>
+              ) : sessionError ? (
+                <span role="alert">{sessionError}</span>
+              ) : account ? (
+                <AccountPage email={account.email} />
+              ) : (
+                <Navigate replace to="/login" />
+              )
             }
           />
         </Routes>

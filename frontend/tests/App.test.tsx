@@ -425,7 +425,8 @@ test("shows signed-in status when the session returns an account", async () => {
       <App />
     </MemoryRouter>,
   );
-  expect(await screen.findByText("Signed in")).toBeInTheDocument();
+  const accountLink = await screen.findByRole("link", { name: "Account" });
+  expect(accountLink).toHaveAttribute("href", "/account");
 });
 
 test("sign in accout", async () => {
@@ -494,4 +495,72 @@ test("logout acount with errors", async () => {
   expect(signOut).toBeInTheDocument();
   const SignInLink = await screen.queryByRole("link", { name: "Sign in" });
   expect(SignInLink).not.toBeInTheDocument();
+});
+
+test("shows the account page when signed in", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <App></App>
+    </MemoryRouter>,
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "My Account" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Email address:")).toBeInTheDocument();
+  expect(
+    await screen.findByText("luma-register-check@example.test"),
+  ).toBeInTheDocument();
+});
+
+test("redirects guests from the account page to sign-in", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce(null);
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <App></App>
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Sign in" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "My Account" }),
+  ).not.toBeInTheDocument();
+});
+
+test("errors when the accountpage fails to load", async () => {
+  vi.mocked(getCurrentAccount).mockRejectedValueOnce(
+    new Error("Network error"),
+  );
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <App></App>
+    </MemoryRouter>,
+  );
+  const main = screen.getByRole("main");
+  expect(await within(main).findByRole("alert")).toHaveTextContent(
+    "Could not check your session.",
+  );
+  expect(
+    screen.queryByRole("heading", { name: "Sign in" }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(screen.getByRole("banner")).queryByRole("alert"),
+  ).not.toBeInTheDocument();
 });
