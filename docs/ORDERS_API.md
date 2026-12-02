@@ -10,6 +10,14 @@ SQLite stores the confirmation, a fingerprint of the normalized request, the ide
 
 Orders expire after 24 hours. Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The demo does not create order backups. There is no public order lookup or listing endpoint.
 
+## Account history
+
+`GET /api/account/orders` uses the session cookie. A valid session receives a JSON array
+of its unexpired orders, newest first. An account with no matching orders receives an empty array.
+Each entry contains `orderId`, `createdAt`, `currency`, `grandTotal` and the original `items` array
+with the same fields as the confirmation below. Missing or invalid sessions receive 401.
+The response uses `Cache-Control: no-store`. With accounts disabled the route returns 404.
+
 ## Request
 
 `POST /api/orders` with `Content-Type: application/json`. Kestrel limits the body to 16 KiB. Send a random hyphenated UUID in the `Idempotency-Key` header, for example one generated with `crypto.randomUUID()`.
@@ -35,7 +43,7 @@ Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the produc
 
 ## Success
 
-A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header or order GET endpoint.
+A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header or individual order lookup.
 
 ```json
 {

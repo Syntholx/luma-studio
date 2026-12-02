@@ -58,7 +58,8 @@ public sealed class AccountTests
         var guestKey = Guid.NewGuid().ToString("D");
         using var created = await Place(key, cookie);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        Assert.False((await created.Content.ReadFromJsonAsync<JsonElement>()).TryGetProperty("accountId", out _));
+        var confirmation = await created.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(confirmation.TryGetProperty("accountId", out _));
         using var replayed = await Place(key, cookie);
         Assert.Equal(HttpStatusCode.OK, replayed.StatusCode);
         using var other = await Place(key, ReadCookie(otherRegistration));
@@ -67,6 +68,19 @@ public sealed class AccountTests
         Assert.Equal(HttpStatusCode.Conflict, anonymous.StatusCode);
         using var guest = await Place(guestKey, null);
         Assert.Equal(HttpStatusCode.Created, guest.StatusCode);
+
+        using var anonymousHistory = await client.GetAsync("/api/account/orders");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousHistory.StatusCode);
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        using var history = await client.GetAsync("/api/account/orders");
+        history.EnsureSuccessStatusCode();
+        Assert.True(history.Headers.CacheControl?.NoStore);
+        var entry = Assert.Single((await history.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
+        Assert.Equal(confirmation.GetProperty("orderId").GetString(), entry.GetProperty("orderId").GetString());
+        Assert.Equal(202, Assert.Single(entry.GetProperty("items").EnumerateArray()).GetProperty("variantId").GetInt32());
+        client.DefaultRequestHeaders.Remove("Cookie");
+        client.DefaultRequestHeaders.Add("Cookie", ReadCookie(otherRegistration));
+        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/account/orders")).EnumerateArray());
 
         using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = factory.DatabasePath }.ToString());
         db.Open();
@@ -85,6 +99,7 @@ public sealed class AccountTests
         using var host = CreateHost(factory, enabled: false);
         using var client = Client(host);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/account/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/products")).StatusCode);
     }
 

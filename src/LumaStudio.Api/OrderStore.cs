@@ -4,6 +4,8 @@ using System.Text.Json;
 namespace LumaStudio.Api;
 
 public sealed record StoredOrder(OrderConfirmation? Confirmation, bool Replayed, bool Conflict);
+public sealed record OrderHistoryEntry(string OrderId, DateTimeOffset CreatedAt, string Currency,
+    decimal GrandTotal, IReadOnlyList<OrderLine> Items);
 
 public sealed class OrderStore
 {
@@ -94,6 +96,28 @@ public sealed class OrderStore
         command.ExecuteNonQuery();
         transaction.Commit();
         return new(result, false, false);
+    }
+
+    public List<OrderHistoryEntry> History(string accountId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        // All orders have the same lifetime, so expiry follows creation order.
+        command.CommandText = """
+            SELECT ResponseJson FROM DemoOrders
+            WHERE AccountId = $account AND ExpiresAt > $now
+            ORDER BY ExpiresAt DESC, rowid DESC
+            """;
+        command.Parameters.AddWithValue("$account", accountId);
+        command.Parameters.AddWithValue("$now", clock.GetUtcNow().ToUnixTimeMilliseconds());
+        using var reader = command.ExecuteReader();
+        var history = new List<OrderHistoryEntry>();
+        while (reader.Read())
+        {
+            var order = JsonSerializer.Deserialize<OrderConfirmation>(reader.GetString(0), Orders.JsonOptions)!;
+            history.Add(new(order.OrderId, order.CreatedAt, order.Currency, order.GrandTotal, order.Items));
+        }
+        return history;
     }
 
     public void PurgeExpired()

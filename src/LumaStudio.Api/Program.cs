@@ -63,7 +63,8 @@ app.UseForwardedHeaders();
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api/orders") ||
-        context.Request.Path.StartsWithSegments("/api/auth"))
+        context.Request.Path.StartsWithSegments("/api/auth") ||
+        context.Request.Path.StartsWithSegments("/api/account"))
         context.Response.Headers.CacheControl = "no-store";
     await next();
 });
@@ -105,6 +106,12 @@ app.MapPost("/api/orders", (OrderRequest request, HttpContext context, OrderStor
     }
 }).RequireRateLimiting("orders");
 if (accountsEnabled)
+{
     app.MapAccounts();
+    app.MapGet("/api/account/orders", (HttpContext context, AccountStore accounts, OrderStore orders) =>
+        accounts.Current(context) is { } account
+            ? Results.Ok(orders.History(account.Id))
+            : Results.Unauthorized());
+}
 app.Run();
 public partial class Program { }
