@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createOrder, isOrderConfirmation } from "../services/orders";
+import {
+  createOrder,
+  isOrderConfirmation,
+  getOrderHistory,
+} from "../services/orders";
 import type { OrderConfirmation, OrderRequest } from "../orders";
 
 afterEach(() => {
@@ -39,7 +43,7 @@ test("accepts a valid confirmation with free shipping", () => {
 test("rejects a line quantity of zero", () => {
   const confirmation: OrderConfirmation = {
     isDemo: true,
-  currency: "EUR",
+    currency: "EUR",
     deliveryMethodId: "pickup",
     pickupPoint: "Demo001",
     createdAt: "2026-11-17T19:00:00Z",
@@ -68,10 +72,10 @@ test("rejects a line quantity of zero", () => {
 test("rejects an invalid confirmation date", () => {
   const confirmation: OrderConfirmation = {
     isDemo: true,
-  currency: "EUR",
+    currency: "EUR",
     deliveryMethodId: "pickup",
     pickupPoint: "Demo001",
-    createdAt: "niepoprawna-data",
+    createdAt: "nie-poprawna-data",
     expiresAt: "2026-11-18T19:00:00Z",
     orderId: "DEMO-test",
     deliveryName: "pickup",
@@ -141,4 +145,45 @@ test("rejects HTTP 409 when placing an order", async () => {
   vi.stubGlobal("fetch", fetchMock);
   await expect(createOrder(order, idempotencyKey)).rejects.toThrow();
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("returns an empty order history for HTTP 200", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(getOrderHistory()).resolves.toEqual([]);
+});
+test("returns error when don't retrieve order history, for HTTP 401", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify([]), { status: 401 }));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(getOrderHistory()).rejects.toThrow(
+    "Failed to retrieve order history.",
+  );
+});
+test("rejects HTTP 200 when an order history entry is invalid", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify([{}]), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(getOrderHistory()).rejects.toThrow("Invalid order history.");
+});
+test("returns order history with purchased items", async () => {
+  const history = [
+    {
+      orderId: "DEMO-test",
+      createdAt: "2026-11-17T19:00:00Z",
+      currency: "EUR",
+      grandTotal: 283.5,
+      items: confirmation.items,
+    },
+  ];
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(history), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(getOrderHistory()).resolves.toEqual(history);
 });
