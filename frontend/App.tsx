@@ -287,6 +287,28 @@ export function App() {
                 <div className="divide-y divide-[#e5ddd3]">
                   <article className="py-6 first:pt-0 last:pb-0">
                     <time className="block text-sm text-[#6b6259]">
+                      3 December 2026
+                    </time>
+                    <h2 className="mt-2 text-xl font-semibold">
+                      Demo accounts and order history
+                    </h2>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                      <li>
+                        Create a demo account with a fictional email address, or
+                        continue shopping as a guest.
+                      </li>
+                      <li>
+                        Sign in and open My Account to see the orders you placed
+                        while signed in over the past 24 hours.
+                      </li>
+                      <li>
+                        Each order shows its number, date, total, and the items
+                        you bought, including sizes and quantities.
+                      </li>
+                    </ul>
+                  </article>
+                  <article className="py-6 first:pt-0 last:pb-0">
+                    <time className="block text-sm text-[#6b6259]">
                       25 November 2026
                     </time>
                     <h2 className="mt-2 text-xl font-semibold">
