@@ -53,6 +53,10 @@ export function RegisterPage() {
       <h1 className="font-[600] text-[28px] mb-[24px]">Create an account</h1>
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-[8px] mt-[8px]">
+          <p className="text-[#765341] font-[600] mb-[12px]">
+            This is a demo store. Use a fictional email address like
+            demo@example.test and a password you don’t use anywhere else.
+          </p>
           <label htmlFor="email">Email address</label>
           <input
             className="bg-[white] border-[#e5ddd3] rounded-[8px] min-h-[44px] px-[12px] py-[10px] border-[1px]"
