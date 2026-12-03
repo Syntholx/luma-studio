@@ -18,7 +18,7 @@ import { RegisterPage } from "./components/RegisterPage";
 import { LoginPage } from "./components/LoginPage";
 import { getCurrentAccount } from "./services/auth";
 import { logoutAccount } from "./services/auth";
-const accountsEnabled = import.meta.env.VITE_ACCOUNTS_ENABLED === "true";
+const accountsEnabled = import.meta.env.VITE_ACCOUNTS_ENABLED !== "false";
 
 const legacySlugs = new Map([
   ["naszyjnik-sol", "sol-necklace"],
