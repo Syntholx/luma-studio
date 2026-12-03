@@ -145,12 +145,20 @@ export function App() {
                   </Link>
                 </span>
               ) : (
-                <Link
-                  to="/login"
-                  className="min-h-[44px] inline-flex items-center"
-                >
-                  Sign in
-                </Link>
+                <>
+                  <Link
+                    to="/login"
+                    className="min-h-[44px] inline-flex items-center"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="min-h-[44px] inline-flex items-center"
+                  >
+                    Create an account
+                  </Link>
+                </>
               )}
 
               {account && (
