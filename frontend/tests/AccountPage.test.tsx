@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import { getOrderHistory } from "../services/orders.ts";
 import { AccountPage } from "../components/AccountPage.tsx";
 import type { OrderHistoryEntry } from "../orders.ts";
+import userEvent from "@testing-library/user-event";
 vi.mock("../services/orders", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/orders")>();
 
@@ -67,4 +68,33 @@ test("shows an alert when order history fails to load", async () => {
   expect(
     await screen.findByText("Could not load your order history."),
   ).toBeInTheDocument();
+});
+
+test("check form history address, when change address without click button to save, form don't save new details in history", async () => {
+  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
+  render(<AccountPage email="demo@example.test" />);
+  const user = userEvent.setup();
+  const cityInput = screen.getByRole("textbox", { name: "City" });
+  await user.type(
+    screen.getByRole("textbox", { name: "Street Address" }),
+    "Demo Street 12",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Postal Code" }),
+    "1234GB",
+  );
+  await user.type(cityInput, "DemoCity");
+
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  await user.clear(cityInput);
+  expect(screen.getByText("City: DemoCity")).toBeInTheDocument();
+  expect(
+    screen.getByText("Street Address: Demo Street 12"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Postal Code: 1234GB")).toBeInTheDocument();
+  await user.type(screen.getByRole("textbox", { name: "City" }), "Demo-City");
+  expect(screen.getByLabelText("City")).toHaveValue("Demo-City");
+  expect(screen.getByText("City: DemoCity")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect(screen.getByText("City: Demo-City")).toBeInTheDocument();
 });
