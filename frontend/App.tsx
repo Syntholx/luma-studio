@@ -295,6 +295,23 @@ export function App() {
                 <div className="divide-y divide-[#e5ddd3]">
                   <article className="py-6 first:pt-0 last:pb-0">
                     <time className="block text-sm text-[#6b6259]">
+                      5 December 2026
+                    </time>
+                    <h2 className="mt-2 text-xl font-semibold">Demo address</h2>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                      <li>
+                        Enter a fictional street address, postal code, and city
+                        in My Account.
+                      </li>
+                      <li>
+                        Select Save address to see a summary. If you edit the
+                        form, the summary updates only when you save again.
+                      </li>
+                      <li>Refreshing the page clears the saved address.</li>
+                    </ul>
+                  </article>
+                  <article className="py-6 first:pt-0 last:pb-0">
+                    <time className="block text-sm text-[#6b6259]">
                       3 December 2026
                     </time>
                     <h2 className="mt-2 text-xl font-semibold">
