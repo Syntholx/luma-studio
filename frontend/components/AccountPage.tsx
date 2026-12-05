@@ -1,4 +1,5 @@
 import { formatPrice } from "../format-price.ts";
+import { type FormEvent } from "react";
 import { getOrderHistory } from "../services/orders.ts";
 import type { OrderHistoryEntry } from "../orders.ts";
 import { useEffect } from "react";
@@ -7,6 +8,12 @@ export function AccountPage(props: { email: string }) {
   const [orders, setOrders] = useState<OrderHistoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  type Address = {
+    streetAddress: string;
+    postalCode: string;
+    city: string;
+  };
+  const [savedAddress, setSavedAddress] = useState<Address | null>(null);
 
   useEffect(() => {
     async function loadHistoryOrder() {
@@ -23,7 +30,25 @@ export function AccountPage(props: { email: string }) {
     }
     void loadHistoryOrder();
   }, []);
+  async function onHandleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
+    const formData = new FormData(event.currentTarget);
+    const address = formData.get("address");
+    const postalCode = formData.get("postal-code");
+    const city = formData.get("city");
+    if (
+      typeof address !== "string" ||
+      typeof postalCode !== "string" ||
+      typeof city !== "string"
+    )
+      return;
+    setSavedAddress({
+      streetAddress: address,
+      postalCode: postalCode,
+      city: city,
+    });
+  }
   return (
     <section className="max-w-[480px] py-[48px] items-center mx-auto">
       <div className="flex items-center gap-4">
@@ -37,7 +62,11 @@ export function AccountPage(props: { email: string }) {
       <section className="mt-8">
         <h2 className="mb-4 text-[22px] font-semibold">Order History</h2>
         {isLoading && <p role="status">Loading order history...</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="text-[#9f2929]">
+            {error}
+          </p>
+        )}
         {orders.length === 0 && !error && !isLoading && (
           <p>You haven't placed any orders yet</p>
         )}
@@ -76,6 +105,71 @@ export function AccountPage(props: { email: string }) {
             </article>
           ))}
         </div>
+      </section>
+      <section>
+        <h2 className="font-semibold mb-4 text-[22px] mt-4">Demo address</h2>
+        <p className="text-[#765341] mb-2">
+          Use a fictional address for this demo.
+        </p>
+        <form className="space-y-4" onSubmit={onHandleSubmit}>
+          <div className="flex flex-col">
+            <label htmlFor="address" className="block">
+              Street Address
+            </label>
+            <input
+              id="address"
+              name="address"
+              type="text"
+              required
+              className="bg-[white] border-[#e5ddd3] rounded-[8px] min-h-[44px] px-[12px] py-[10px] border-[1px]"
+            />
+          </div>
+          <div>
+            <label htmlFor="postal-code" className="block">
+              Postal Code
+            </label>
+            <input
+              id="postal-code"
+              name="postal-code"
+              type="text"
+              required
+              className="bg-[white] border-[#e5ddd3] rounded-[8px] min-h-[44px] px-[12px] py-[10px] border-[1px]"
+            />
+          </div>
+          <div>
+            <label htmlFor="city" className="block">
+              City
+            </label>
+            <input
+              id="city"
+              name="city"
+              type="text"
+              required
+              className="bg-[white] border-[#e5ddd3] rounded-[8px] min-h-[44px] px-[12px] py-[10px] border-[1px] w-full"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-[24px] rounded-[8px] mt-[12px] inline-flex self-start items-center justify-center min-h-[44px] text-[white] bg-[#765341] font-[600] disabled:opacity-[50%] disabled:cursor-not-allowed"
+          >
+            Save address
+          </button>
+        </form>
+
+        {savedAddress !== null && (
+          <section className="mt-6 min-w-0 rounded-xl border border-[#ded5cb] bg-white p-4">
+            <h3 className="mb-2 text-base font-semibold">Saved address</h3>
+            <p className="wrap-anywhere text-sm leading-6">
+              Street Address: {savedAddress.streetAddress}
+            </p>
+            <p className="wrap-anywhere text-sm leading-6">
+              Postal Code: {savedAddress.postalCode}
+            </p>
+            <p className="wrap-anywhere text-sm leading-6">
+              City: {savedAddress.city}
+            </p>
+          </section>
+        )}
       </section>
     </section>
   );
