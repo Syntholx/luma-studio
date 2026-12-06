@@ -8,6 +8,7 @@ namespace LumaStudio.Api;
 
 internal sealed record Credentials(string? Email, string? Password);
 internal sealed record DemoAccount(string Id, string Email);
+internal sealed record DemoAddress(string StreetAddress, string PostalCode, string City);
 
 internal sealed class AccountStore
 {
@@ -37,6 +38,10 @@ internal sealed class AccountStore
                 FOREIGN KEY (AccountId) REFERENCES DemoAccounts(Id) ON DELETE CASCADE
             );
             CREATE INDEX IF NOT EXISTS IX_DemoSessions_AccountId ON DemoSessions(AccountId);
+            CREATE TABLE IF NOT EXISTS DemoAddresses (
+                AccountId TEXT PRIMARY KEY REFERENCES DemoAccounts(Id) ON DELETE CASCADE,
+                StreetAddress TEXT NOT NULL, PostalCode TEXT NOT NULL, City TEXT NOT NULL
+            );
             """);
         command.ExecuteNonQuery();
     }
@@ -57,6 +62,26 @@ internal sealed class AccountStore
         command.CommandText = sql;
         foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
         return command;
+    }
+
+    public DemoAddress? GetAddress(string accountId)
+    {
+        using var db = Open();
+        using var query = Command(db, "SELECT StreetAddress, PostalCode, City FROM DemoAddresses WHERE AccountId=$id", ("$id", accountId));
+        using var reader = query.ExecuteReader();
+        return reader.Read() ? new DemoAddress(reader.GetString(0), reader.GetString(1), reader.GetString(2)) : null;
+    }
+
+    public void SaveAddress(string accountId, DemoAddress address)
+    {
+        using var db = Open();
+        using var command = Command(db, """
+            INSERT INTO DemoAddresses (AccountId, StreetAddress, PostalCode, City)
+            VALUES ($id, $street, $postal, $city)
+            ON CONFLICT(AccountId) DO UPDATE SET StreetAddress=excluded.StreetAddress,
+                PostalCode=excluded.PostalCode, City=excluded.City
+            """, ("$id", accountId), ("$street", address.StreetAddress), ("$postal", address.PostalCode), ("$city", address.City));
+        command.ExecuteNonQuery();
     }
 
     public (DemoAccount? Account, string? Error) Register(string email, string password)
@@ -165,6 +190,20 @@ internal static class AccountEndpoints
     public static void MapAccounts(this WebApplication app)
     {
         var auth = app.MapGroup("/api/auth");
+        app.MapGet("/api/account/address", (HttpContext context, AccountStore store) =>
+        {
+            if (store.Current(context) is not { } account) return Results.Unauthorized();
+            return store.GetAddress(account.Id) is { } address ? Results.Ok(address) : Results.NoContent();
+        });
+        app.MapPut("/api/account/address", (DemoAddress input, HttpContext context, AccountStore store) =>
+        {
+            if (store.Current(context) is not { } account) return Results.Unauthorized();
+            if (string.IsNullOrWhiteSpace(input.StreetAddress) || string.IsNullOrWhiteSpace(input.PostalCode) ||
+                string.IsNullOrWhiteSpace(input.City)) return Results.BadRequest();
+            var address = new DemoAddress(input.StreetAddress.Trim(), input.PostalCode.Trim(), input.City.Trim());
+            store.SaveAddress(account.Id, address);
+            return Results.Ok(address);
+        });
         auth.MapPost("/register", (Credentials input, HttpContext context, AccountStore store) =>
         {
             var email = AccountStore.NormalizeEmail(input.Email);
