@@ -27,6 +27,35 @@ public sealed class AccountTests
         response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
 
     [Fact]
+    public async Task Address_is_saved_and_replaced_only_for_the_signed_in_account()
+    {
+        const string url = "/api/account/address";
+        using var factory = new DemoApiFactory();
+        using var host = CreateHost(factory);
+        using var first = Client(host);
+        using var second = Client(host);
+        var address = new { streetAddress = "Demo Street 12", postalCode = "01-234", city = "Demo City" };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await first.PutAsJsonAsync(url, address)).StatusCode);
+        foreach (var (client, email) in new[] { (first, Email), (second, "other@example.test") })
+        {
+            using var registration = await client.PostAsJsonAsync("/api/auth/register", new { email, password = Password });
+            client.DefaultRequestHeaders.Add("Cookie", ReadCookie(registration));
+            Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync(url)).StatusCode);
+        }
+        using var saved = await first.PutAsJsonAsync(url, address);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var stored = await first.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("01-234", stored.GetProperty("postalCode").GetString());
+        Assert.Equal(address.city, stored.GetProperty("city").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await second.GetAsync(url)).StatusCode);
+        var updated = address with { city = "Other City" };
+        Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync(url, updated)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await first.PutAsJsonAsync(url, address with { city = " " })).StatusCode);
+        Assert.Equal(updated.city, (await first.GetFromJsonAsync<JsonElement>(url)).GetProperty("city").GetString());
+    }
+
+    [Fact]
     public async Task Order_ownership_comes_from_session_and_prevents_cross_owner_replay()
     {
         using var factory = new DemoApiFactory();
