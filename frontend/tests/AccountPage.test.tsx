@@ -149,3 +149,55 @@ test("shows an alert and keeps the entered address when saving fails", async () 
   );
   expect(screen.getByRole("textbox", { name: "City" })).toHaveValue("DemoCity");
 });
+test("keeps the saved address when editing is cancelled", async () => {
+  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
+  vi.mocked(getAccountAddress).mockResolvedValueOnce({
+    streetAddress: "Street-Address-Test",
+    postalCode: "Test-postalCode",
+    city: "Test-City",
+  });
+  render(<AccountPage email="demo@example.test" />);
+  const user = userEvent.setup();
+  const editButton = await screen.findByRole("button", {
+    name: "Edit address",
+  });
+  await user.click(editButton);
+  await user.clear(screen.getByRole("textbox", { name: "City" }));
+  await user.type(screen.getByRole("textbox", { name: "City" }), "Demo-City");
+  const cancelButton = await screen.findByRole("button", { name: "Cancel" });
+  await user.click(cancelButton);
+  expect(saveAccountAddress).not.toHaveBeenCalled();
+  expect(screen.getByText("City: Test-City")).toBeInTheDocument();
+});
+test("shows the updated address after saving an edit", async () => {
+  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
+  vi.mocked(getAccountAddress).mockResolvedValueOnce({
+    streetAddress: "Street-Address-Test",
+    postalCode: "Test-postalCode",
+    city: "Test-City",
+  });
+  vi.mocked(saveAccountAddress).mockResolvedValueOnce({
+    streetAddress: "Street-Address-Test",
+    postalCode: "Test-postalCode",
+    city: "Demo-City",
+  });
+  render(<AccountPage email="demo@example.test" />);
+  const user = userEvent.setup();
+  const editButton = await screen.findByRole("button", {
+    name: "Edit address",
+  });
+  await user.click(editButton);
+  await user.clear(screen.getByRole("textbox", { name: "City" }));
+  await user.type(screen.getByRole("textbox", { name: "City" }), "Demo-City");
+  const saveButton = await screen.findByRole("button", {
+    name: "Save address",
+  });
+  await user.click(saveButton);
+  expect(saveAccountAddress).toHaveBeenCalledTimes(1);
+  expect(saveAccountAddress).toHaveBeenCalledWith({
+    streetAddress: "Street-Address-Test",
+    postalCode: "Test-postalCode",
+    city: "Demo-City",
+  });
+  expect(await screen.findByText("City: Demo-City")).toBeInTheDocument();
+});
