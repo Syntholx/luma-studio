@@ -295,6 +295,22 @@ export function App() {
                 <div className="divide-y divide-[#e5ddd3]">
                   <article className="py-6 first:pt-0 last:pb-0">
                     <time className="block text-sm text-[#6b6259]">
+                      6 December 2026
+                    </time>
+                    <h2 className="mt-2 text-xl font-semibold">
+                      Saved addresses
+                    </h2>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                      <li>
+                        You can now save a demo address to your account. It
+                        stays available after you refresh the page or sign in
+                        again. Choose Edit address to update it, or Cancel to
+                        keep your saved address.
+                      </li>
+                    </ul>
+                  </article>
+                  <article className="py-6 first:pt-0 last:pb-0">
+                    <time className="block text-sm text-[#6b6259]">
                       5 December 2026
                     </time>
                     <h2 className="mt-2 text-xl font-semibold">Demo address</h2>
