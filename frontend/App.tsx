@@ -18,6 +18,9 @@ import { RegisterPage } from "./components/RegisterPage";
 import { LoginPage } from "./components/LoginPage";
 import { getCurrentAccount } from "./services/auth";
 import { logoutAccount } from "./services/auth";
+import { AccountOrders } from "./components/AccountOrders.tsx";
+import { AccountAddress } from "./components/AccountAddress.tsx";
+import { AccountDashboard } from "./components/AccountDashboard";
 const accountsEnabled = import.meta.env.VITE_ACCOUNTS_ENABLED !== "false";
 
 const legacySlugs = new Map([
@@ -409,7 +412,11 @@ export function App() {
                   <Navigate replace to="/login" />
                 )
               }
-            />
+            >
+              <Route path="orders" element={<AccountOrders />} />
+              <Route path="address" element={<AccountAddress />} />
+              <Route index element={<AccountDashboard />} />
+            </Route>
           )}
         </Routes>
       </main>

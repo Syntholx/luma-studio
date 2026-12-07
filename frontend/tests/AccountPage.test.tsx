@@ -2,7 +2,8 @@ import { expect, test, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { getOrderHistory } from "../services/orders.ts";
-import { AccountPage } from "../components/AccountPage.tsx";
+import { AccountAddress } from "../components/AccountAddress.tsx";
+import { AccountOrders } from "../components/AccountOrders.tsx";
 import type { OrderHistoryEntry } from "../orders.ts";
 import userEvent from "@testing-library/user-event";
 import {
@@ -28,7 +29,7 @@ test("shows a loading message until the empty order history arrives", async () =
     finishRequest = resolve;
   });
   vi.mocked(getOrderHistory).mockReturnValueOnce(pendingHistory);
-  render(<AccountPage email="demo@example.test" />);
+  render(<AccountOrders />);
   expect(screen.getByRole("status")).toHaveTextContent(
     "Loading order history...",
   );
@@ -62,7 +63,7 @@ test("shows the order number and purchased item name", async () => {
     },
   ];
   vi.mocked(getOrderHistory).mockResolvedValueOnce(history);
-  render(<AccountPage email={"demo@example.test"} />);
+  render(<AccountOrders />);
   expect(screen.getByRole("status")).toHaveTextContent(
     "Loading order history...",
   );
@@ -73,21 +74,20 @@ test("shows an alert when order history fails to load", async () => {
   vi.mocked(getOrderHistory).mockRejectedValueOnce(
     new Error("Failed to load order history."),
   );
-  render(<AccountPage email={"demo@example.test"} />);
+  render(<AccountOrders />);
   expect(
     await screen.findByText("Could not load your order history."),
   ).toBeInTheDocument();
 });
 
 test("replaces the address form with the saved address after submission", async () => {
-  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
   vi.mocked(getAccountAddress).mockResolvedValueOnce(null);
   vi.mocked(saveAccountAddress).mockResolvedValueOnce({
     streetAddress: "Demo Street 12",
     postalCode: "1234GB",
     city: "DemoCity",
   });
-  render(<AccountPage email="demo@example.test" />);
+  render(<AccountAddress />);
   const user = userEvent.setup();
   const cityInput = await screen.findByRole("textbox", { name: "City" });
   await user.type(
@@ -120,10 +120,9 @@ test("replaces the address form with the saved address after submission", async 
   expect(screen.getByText("Postal Code: 1234GB")).toBeInTheDocument();
 });
 test("shows an alert and keeps the entered address when saving fails", async () => {
-  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
   vi.mocked(getAccountAddress).mockResolvedValueOnce(null);
   vi.mocked(saveAccountAddress).mockRejectedValueOnce("network error");
-  render(<AccountPage email="demo@example.test" />);
+  render(<AccountAddress />);
   const user = userEvent.setup();
   const cityInput = await screen.findByRole("textbox", { name: "City" });
   await user.type(
@@ -150,13 +149,12 @@ test("shows an alert and keeps the entered address when saving fails", async () 
   expect(screen.getByRole("textbox", { name: "City" })).toHaveValue("DemoCity");
 });
 test("keeps the saved address when editing is cancelled", async () => {
-  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
   vi.mocked(getAccountAddress).mockResolvedValueOnce({
     streetAddress: "Street-Address-Test",
     postalCode: "Test-postalCode",
     city: "Test-City",
   });
-  render(<AccountPage email="demo@example.test" />);
+  render(<AccountAddress />);
   const user = userEvent.setup();
   const editButton = await screen.findByRole("button", {
     name: "Edit address",
@@ -170,7 +168,6 @@ test("keeps the saved address when editing is cancelled", async () => {
   expect(screen.getByText("City: Test-City")).toBeInTheDocument();
 });
 test("shows the updated address after saving an edit", async () => {
-  vi.mocked(getOrderHistory).mockResolvedValueOnce([]);
   vi.mocked(getAccountAddress).mockResolvedValueOnce({
     streetAddress: "Street-Address-Test",
     postalCode: "Test-postalCode",
@@ -181,7 +178,7 @@ test("shows the updated address after saving an edit", async () => {
     postalCode: "Test-postalCode",
     city: "Demo-City",
   });
-  render(<AccountPage email="demo@example.test" />);
+  render(<AccountAddress />);
   const user = userEvent.setup();
   const editButton = await screen.findByRole("button", {
     name: "Edit address",
