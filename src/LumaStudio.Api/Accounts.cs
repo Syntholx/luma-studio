@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using System.Net.Mail;
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 
 namespace LumaStudio.Api;
 
@@ -14,6 +15,7 @@ internal sealed class AccountStore
 {
     internal const string Cookie = "__Host-luma-session";
     private readonly string connectionString;
+    private readonly DbContextOptions<AccountDbContext> addressOptions;
     private readonly TimeProvider clock;
     private readonly PasswordHasher<DemoAccount> hasher = new(
         Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }));
@@ -28,6 +30,10 @@ internal sealed class AccountStore
             Path.Combine(environment.ContentRootPath, "data", "accounts.db"));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         connectionString = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString();
+        addressOptions = new DbContextOptionsBuilder<AccountDbContext>()
+                .UseSqlite(connectionString)
+                .Options;
+        
         using var db = Open();
         using var command = Command(db, """
             CREATE TABLE IF NOT EXISTS DemoAccounts (
@@ -66,10 +72,12 @@ internal sealed class AccountStore
 
     public DemoAddress? GetAddress(string accountId)
     {
-        using var db = Open();
-        using var query = Command(db, "SELECT StreetAddress, PostalCode, City FROM DemoAddresses WHERE AccountId=$id", ("$id", accountId));
-        using var reader = query.ExecuteReader();
-        return reader.Read() ? new DemoAddress(reader.GetString(0), reader.GetString(1), reader.GetString(2)) : null;
+        using var db = new AccountDbContext(addressOptions);
+        return db.DemoAddresses
+            .Where(address => address.AccountId == accountId)
+            .Select(address => new DemoAddress(address.StreetAddress, address.PostalCode, address.City))
+            .SingleOrDefault();
+        
     }
 
     public void SaveAddress(string accountId, DemoAddress address)
