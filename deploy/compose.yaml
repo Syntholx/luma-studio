@@ -8,6 +8,8 @@ services:
       dockerfile: deploy/Dockerfile.api
     environment:
       AllowedHosts: luma.szymon-michalek.dev;luma-web;localhost
+      Accounts__Enabled: "${Accounts__Enabled:-false}"
+      Accounts__DatabasePath: "${Accounts__DatabasePath:-/var/lib/luma-orders/accounts.db}"
       Orders__DatabasePath: /var/lib/luma-orders/orders.db
       Orders__KnownProxy: 172.30.22.2
     volumes:
