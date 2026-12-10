@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { App } from "../App";
 import { afterEach } from "vitest";
 import { StrictMode } from "react";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 import userEvent from "@testing-library/user-event";
 import { getCurrentAccount } from "../services/auth";
 import { logoutAccount } from "../services/auth";

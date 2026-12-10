@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { getProducts } from "../services/products";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 
 afterEach(() => {
   vi.unstubAllGlobals();

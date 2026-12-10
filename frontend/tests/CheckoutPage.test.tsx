@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { CheckoutPage } from "../components/CheckoutPage";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 import type { OrderConfirmation } from "../orders";
 import { createOrder, OrderEmailValidationError } from "../services/orders";
 

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { getCartTotal, parseCart } from "../cart";
 import { hasUnavailableCartItems } from "../cart";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 
 test("returns an empty cart for null", () => {
   expect(parseCart(null)).toEqual([]);

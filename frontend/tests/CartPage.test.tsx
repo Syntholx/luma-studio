@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { CartPage } from "../components/CartPage";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 
 test("shows an error and allows product removal", async () => {
   const onRemoveFromCart = vi.fn();

@@ -1,37 +1,6 @@
 # Lokalne API katalogu
 
-API asystenta wspierające naukę frontendu: ASP.NET Core10, trzy fikcyjne produkty
-w pamięci. Bez kont i edycji katalogu. Nie jest pełnym sklepem produkcyjnym.
-Backend zamówień demo dodano16.11.2026: [kontrakt POST /api/orders](ORDERS_API.md).
-SQLite/retencja/idempotencja są po stronie backendu; frontend pozostaje lokalną
-symulacją do następnej sesji. Nowy backend nie został jeszcze wdrożony na VPS.
-Klient frontend/services/products.ts waliduje odpowiedź. App pobiera wspólny
-katalog i przekazuje go do szczegółów, koszyka i checkoutu. Ceny i dostępność
-helperów koszyka pochodzą z przekazanego katalogu; products.ts pozostaje źródłem
-typów i danych przykładowych testów, nie runtime katalogu.
-
-Widoki obsługują ładowanie, błąd i ponowienie. parseCart sprawdza strukturę
-lokalnego zapisu bez sprawdzania istnienia ID w statycznych danych. Brak produktu
-lub wariantu jest widoczny w koszyku jako pozycja do usunięcia i blokuje checkout.
-Potwierdzenie zamówienia nadal jest lokalną symulacją, nie żądaniem POST.
-
-Klient anuluje poprzednie pobieranie i sprząta je przy odmontowaniu; testy App
-obejmują spóźnione odpowiedzi, błędy, loading i retry. Pusty katalog ma osobny
-komunikat, inny niż brak dopasowań filtrów. Nie jest to integracja produkcyjna.
-Folder services zastąpił api: moduły /api/*.ts kolidowały z proxy /api.
-
-## Uruchomienie
-
-Z głównego katalogu repo, SDK.NET10:
-
-```powershell
-dotnet run --project src/LumaStudio.Api --launch-profile http
-```
-
-Adres `http://localhost:5180`, zatrzymanie Ctrl+C. Serwer lokalny, bez publikacji.
-CORS nie jest włączony; proxy Vite /api przekazuje do localhost:5180.
-Uruchom frontend osobno przez npm.cmd run dev w frontend/. Proxy dotyczy
-development, nie gotowego statycznego wdrożenia ani automatycznie preview.
+Express obsługuje katalog, konta i zamówienia. Vite przekazuje lokalne żądania do API na porcie 5180. Instrukcja uruchomienia znajduje się w [README](../README.md#run-locally).
 
 ## Kontrakt
 
@@ -63,9 +32,4 @@ Aura ma id1, warianty204/S/89.50/dostępny,202/M/94.50/dostępny,
 
 ## Testy
 
-```powershell
-dotnet test tests/LumaStudio.Api.Tests
-```
-
-Testy hosta w pamięci sprawdzają kontrakt listy,3 szczegóły, warianty Aury,
-404 i odrzucenie zapisu. Nie testują integracji frontendu ani publicznego hostingu.
+W katalogu `backend-express` uruchom `npm test`.

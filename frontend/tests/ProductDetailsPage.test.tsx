@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
-import { products } from "../products";
+import { products } from "./fixtures/products";
 import { ProductDetailsPage } from "../components/ProductDetailsPage";
 test("selects a variant and adds it to the cart", async () => {
   const onAddCart = vi.fn();
