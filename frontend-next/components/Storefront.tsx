@@ -1,0 +1,252 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+} from "react";
+import { useCatalog } from "../hooks/useCatalog";
+import { useCart } from "../hooks/useCart";
+import { getCurrentAccount, logoutAccount } from "../services/auth";
+function useStoreState(accountsEnabled: boolean) {
+  const [isSessionLoading, setIsSessionLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [account, setAccount] = useState<{ id: string; email: string } | null>(
+    null,
+  );
+  const pathname = usePathname();
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (pathname === "/" && (hash === "#collection" || hash === "#kolekcja")) {
+      document.getElementById("collection")?.scrollIntoView?.();
+    }
+  }, [pathname]);
+  useEffect(() => {
+    if (!accountsEnabled) return;
+    let ignore = false;
+    async function loadSession() {
+      try {
+        const result = await getCurrentAccount();
+        if (!ignore) {
+          setAccount(result);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setSessionError("Could not check your session.");
+        }
+      } finally {
+        if (!ignore) {
+          setIsSessionLoading(false);
+        }
+      }
+    }
+    void loadSession();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchProducts, setSearchProducts] = useState("");
+  const { catalogProducts, isCatalogLoading, catalogError, loadCatalog } =
+    useCatalog();
+  const {
+    clearCart,
+    addToCart,
+    removeFromCart,
+    changeQuantity,
+    cartQuantity,
+    cart,
+  } = useCart({ catalogProducts });
+  const [isSigningOut, setSigningOut] = useState(false);
+  const [logoutMessage, setLogoutMessage] = useState("");
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setLogoutMessage("");
+    try {
+      await logoutAccount();
+      setAccount(null);
+    } catch (error) {
+      setLogoutMessage("Could not sign out. Try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return {
+    loadCatalog,
+    catalogProducts,
+    isCatalogLoading,
+    catalogError,
+    searchProducts,
+    setSearchProducts,
+    addToCart,
+    clearCart,
+    cart,
+    removeFromCart,
+    changeQuantity,
+    setAccount,
+    account,
+    isSessionLoading,
+    sessionError,
+    accountsEnabled,
+    cartQuantity,
+    isSearchOpen,
+    setIsSearchOpen,
+    logoutMessage,
+    isSigningOut,
+    handleSignOut,
+    pathname,
+  };
+}
+const Store = createContext<ReturnType<typeof useStoreState> | null>(null);
+export function useStore() {
+  const value = useContext(Store);
+  if (!value) throw new Error("Missing storefront");
+  return value;
+}
+export function Storefront({
+  children,
+  accountsEnabled,
+}: {
+  children: ReactNode;
+  accountsEnabled: boolean;
+}) {
+  const state = useStoreState(accountsEnabled);
+  const {
+    cartQuantity,
+    isSearchOpen,
+    setIsSearchOpen,
+    logoutMessage,
+    isSigningOut,
+    handleSignOut,
+    pathname,
+    isSessionLoading,
+    sessionError,
+    account,
+    searchProducts,
+    setSearchProducts,
+  } = state;
+  return (
+    <Store.Provider value={state}>
+      <header className="w-full max-w-[1120px] mx-auto px-[24px] py-[24px] flex flex-col md:flex-row items-center justify-between gap-4">
+        <Link href="/" className="text-xl font-bold">
+          Luma Studio
+        </Link>
+
+        <nav
+          aria-label="Main navigation"
+          className="flex gap-x-2 gap-y-1 md:gap-6 flex-wrap justify-center"
+        >
+          <Link
+            href="/#collection"
+            className="min-h-[44px] inline-flex items-center"
+          >
+            Collection
+          </Link>
+          <button
+            className="whitespace-nowrap"
+            type="button"
+            aria-expanded={isSearchOpen}
+            onClick={() => setIsSearchOpen((open) => !open)}
+          >
+            🔍 Search
+          </button>
+          {accountsEnabled && (
+            <>
+              {isSessionLoading ? (
+                <span role="status">Checking session...</span>
+              ) : sessionError ? null : account ? (
+                <span className="min-h-[44px] inline-flex items-center">
+                  <Link
+                    href="/account"
+                    className="inline-flex items-center gap-2"
+                  >
+                    Account
+                    <img
+                      src="/images/icons/user.svg"
+                      alt=""
+                      width={20}
+                      height={20}
+                    />
+                  </Link>
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="min-h-[44px] inline-flex items-center"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="min-h-[44px] inline-flex items-center"
+                  >
+                    Create an account
+                  </Link>
+                </>
+              )}
+
+              {account && (
+                <button
+                  className="whitespace-nowrap"
+                  type="button"
+                  disabled={isSigningOut}
+                  onClick={handleSignOut}
+                >
+                  Sign out
+                </button>
+              )}
+            </>
+          )}
+
+          <Link
+            href="/cart"
+            className="min-h-[44px] inline-flex items-center whitespace-nowrap"
+          >
+            Cart ({cartQuantity})
+          </Link>
+        </nav>
+        {logoutMessage !== "" && accountsEnabled && (
+          <p role="alert" className="text-[#9f2929]">
+            {logoutMessage}
+          </p>
+        )}
+        {sessionError !== "" && pathname !== "/account" && (
+          <p className="text-[#9f2929]" role="alert">
+            {sessionError}
+          </p>
+        )}
+      </header>
+
+      <main className="max-w-[1120px] mx-auto px-[24px]">
+        {isSearchOpen && (
+          <input
+            type="search"
+            aria-label="Search products"
+            placeholder="Search products..."
+            className="block min-h-[44px] w-full rounded-lg border border-[#e5ddd3] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] md:ml-auto md:max-w-[320px]"
+            value={searchProducts}
+            onChange={(event) => setSearchProducts(event.currentTarget.value)}
+          />
+        )}
+        {children}
+      </main>
+      <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px]">
+        <p>© 2026 Luma Studio</p>
+        <p>Delicate jewellery with a touch of colour.</p>
+        <p>Demo store. No real purchases are made.</p>
+        <Link
+          href="/changelog"
+          className="mt-[16px] min-h-[44px] inline-flex items-center w-fit text-[#765341] font-[600] underline"
+        >
+          What's new
+        </Link>
+      </footer>
+    </Store.Provider>
+  );
+}

@@ -1,0 +1,84 @@
+export default function Changelog() {
+  return (
+    <section className="max-w-[640px] py-[48px] items-center mx-auto ">
+      <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
+      <div className="divide-y divide-[#e5ddd3]">
+        <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">6 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">Saved addresses</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              You can now save a demo address to your account. It stays
+              available after you refresh the page or sign in again. Choose Edit
+              address to update it, or Cancel to keep your saved address.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">5 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">Demo address</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Enter a fictional street address, postal code, and city in My
+              Account.
+            </li>
+            <li>
+              Select Save address to see a summary. If you edit the form, the
+              summary updates only when you save again.
+            </li>
+            <li>Refreshing the page clears the saved address.</li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">3 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">
+            Demo accounts and order history
+          </h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Create a demo account with a fictional email address, or continue
+              shopping as a guest.
+            </li>
+            <li>
+              Sign in and open My Account to see the orders you placed while
+              signed in over the past 24 hours.
+            </li>
+            <li>
+              Each order shows its number, date, total, and the items you
+              bought, including sizes and quantities.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">25 November 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">English storefront</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>Browse the store and product catalogue in English.</li>
+            <li>Product prices and delivery costs are now shown in euros.</li>
+            <li>
+              Open product search from the header and expand the filters only
+              when you need them.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">15 November 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">Luma Studio goes live</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Explore the demo jewellery collection and see which sizes are
+              available.
+            </li>
+            <li>
+              Add items to your cart, change quantities and try the demo
+              checkout without creating an account.
+            </li>
+            <li>
+              Choose pickup or courier delivery. No real payments are taken.
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  );
+}

@@ -110,7 +110,7 @@ An idempotency key is not a login credential or an authorization mechanism. Do n
 
 The API allows five POST attempts per minute per IP, using a fixed window with no queue. Retries and invalid POSTs count; catalogue GETs do not. The limit is per instance and resets on restart. Users behind the same NAT may share a limit. The API does not log order request bodies.
 
-The local database defaults to `backend-express/data/orders.db` when running the API project. Override it with `Orders__DatabasePath`. Compose mounts the persistent `order-data` volume at `/var/lib/luma-orders` (UID 1654). Keep the volume across releases to preserve orders and replay records.
+The local database defaults to `frontend-next/data/orders.db` when running the API project. Override it with `Orders__DatabasePath`. Compose mounts the persistent `order-data` volume at `/var/lib/luma-orders` (UID 1654). Keep the volume across releases to preserve orders and replay records.
 
 The API trusts `X-Forwarded-For` only from the configured `Orders__KnownProxy` (the Compose web service at `172.30.22.2`). The web service trusts the existing edge gateway at `172.30.20.2`. Do not trust arbitrary forwarding headers or private networks. If you add Cloudflare proxying, verify trusted ranges separately; do not accept arbitrary `CF-Connecting-IP` headers.
 

@@ -1,21 +1,23 @@
-﻿FROM node:24-bookworm AS build
-WORKDIR /app/backend-express
-COPY backend-express/package*.json ./
+FROM node:24-bookworm AS build
+WORKDIR /app
+COPY frontend-next/package*.json ./
 RUN --mount=type=secret,id=build-ca \
     if [ -f /run/secrets/build-ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build-ca; fi; \
     npm ci && npm rebuild better-sqlite3
-COPY backend-express/*.ts backend-express/tsconfig.json ./
-COPY backend-express/prisma/schema.prisma ./prisma/schema.prisma
-RUN --mount=type=secret,id=build-ca \
-    if [ -f /run/secrets/build-ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build-ca; fi; \
-    npm run generate && npm run typecheck
+COPY frontend-next/ ./
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build && npm run test:http && npm prune --omit=dev --ignore-scripts
 
 FROM node:24-bookworm-slim
-WORKDIR /app/backend-express
-COPY --from=build /app /app
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/public ./public
+COPY --from=build /app/next.config.mjs ./
 RUN mkdir -p /var/lib/luma-orders && chown 1654:1654 /var/lib/luma-orders && chmod 700 /var/lib/luma-orders
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080
 ENV Accounts__DatabasePath=/var/lib/luma-orders/accounts.db Orders__DatabasePath=/var/lib/luma-orders/orders.db
 USER 1654:1654
 EXPOSE 8080
-CMD ["node","--import","tsx","server.ts"]
+CMD ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0"]

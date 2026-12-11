@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../server/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model DemoAccounts {
+  Id            String         @id
+  Email         String         @unique(map: "sqlite_autoindex_DemoAccounts_2")
+  PasswordHash  String
+  DemoAddresses DemoAddresses?
+  DemoSessions  DemoSessions[]
+}
+
+model DemoAddresses {
+  AccountId     String       @id
+  StreetAddress String
+  PostalCode    String
+  City          String
+  DemoAccounts  DemoAccounts @relation(fields: [AccountId], references: [Id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model DemoSessions {
+  TokenHash    String       @id
+  AccountId    String
+  ExpiresAt    BigInt
+  DemoAccounts DemoAccounts @relation(fields: [AccountId], references: [Id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([AccountId], map: "IX_DemoSessions_AccountId")
+}

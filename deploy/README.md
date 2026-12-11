@@ -1,42 +1,7 @@
-# Luma Studio demo deployment
+# Luma deployment
 
-The deployment serves the React storefront and the Express API for demo accounts and checkout.
+The public gateway sends HTTPS traffic to the Luma Caddy service on port 8080. Caddy forwards requests to the private Next.js service. Only Caddy sets the trusted client IP header. The app serves the storefront, session endpoints and checkout.
 
-## Architecture
+Build both images from the same commit using `docker compose -f deploy/compose.yaml build`. The app image runs the production build and HTTP tests with temporary databases. Keep the existing Compose project name, account feature flag, SQLite paths and named order-data volume. Back up the databases before switching, record the previous image IDs and retain both images for rollback.
 
-- The existing TSM Caddy gateway owns ports 80 and 443 and terminates HTTPS. The Luma host block in `edge-luma.caddy` proxies to `luma-web:8080` on `tsm-demo_proxy`.
-- Luma runs as its own Compose project under `/opt/luma-demo/deploy`. Neither Luma service publishes a host port. The web service serves the SPA and proxies `/api` to the unique alias `luma-catalog-api` on Luma's private backend network.
-- The backend uses subnet `172.30.22.0/24`. The API trusts the web proxy at `172.30.22.2` for client IP handling. Guest orders use the persistent `order-data` volume; do not remove it during releases.
-- Compose takes Accounts__Enabled from the deployment environment. Preserve the active account feature flag when upgrading. Keep the existing database volume, account database path and reverse proxy settings when upgrading. Back up the SQLite databases and compare account, session and order counts before switching traffic.
-
-## Web-only releases
-
-Build from the intended Git commit in a separate staging directory on the VPS and tag the image with the release identifier. Before changing the active tag, save the currently running image ID under a rollback tag.
-
-```sh
-sudo docker build -f deploy/Dockerfile.web -t "luma-demo-web:$release" .
-```
-
-Run the build from the staged repository root with `release` set to the intended tag. Then, from `/opt/luma-demo/deploy`:
-
-```sh
-previous=$(sudo docker inspect luma-demo-web-1 --format '{{.Image}}') &&
-sudo docker image tag "$previous" "luma-demo-web:before-$release" &&
-sudo docker image tag "luma-demo-web:$release" luma-demo-web:local &&
-sudo docker compose up -d --no-deps --no-build --pull never web
-```
-
-The release commands leave Luma's API, order volume and the TSM stack untouched. To roll back, retag the saved image as `luma-demo-web:local` and repeat the same web-only Compose command.
-
-## Verify the release
-
-- Check the homepage, product routes and `/changelog` over HTTPS, including a direct refresh on each SPA route.
-- Confirm `/api/products` returns JSON; check that assets have the correct content type and missing assets and unknown API endpoints return 404 rather than the SPA shell.
-- Check the cart and guest checkout with fictional details. Check sign-in, address persistence, account-scoped history and guest checkout.
-- If the edge gateway was changed, also verify the TSM domain.
-
-## Gateway changes
-
-Routine Luma releases do not change the gateway. If a gateway change is needed, back up the active configuration and running image, preserve the TSM host block and global settings, and validate the candidate Caddyfile before reloading. Keep the matching source and image for a future container recreation; copying a file into a running container alone is not a durable release. Do not restart TSM API or SQL or remove certificate volumes.
-
-See the [order API contract](../docs/ORDERS_API.md) and [account API contract](../docs/ACCOUNTS_API.md) for backend behavior.
+Recreate the two Luma services together. Check the home page and assets, a direct account-page refresh, the anonymous account response and guest checkout. Compare database counts before and after the switch. Roll back by restoring the previous Compose configuration and image tags and recreating the two services with the same volume.

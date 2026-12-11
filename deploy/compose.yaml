@@ -11,7 +11,7 @@ services:
       Accounts__Enabled: "${Accounts__Enabled:-false}"
       Accounts__DatabasePath: "${Accounts__DatabasePath:-/var/lib/luma-orders/accounts.db}"
       Orders__DatabasePath: /var/lib/luma-orders/orders.db
-      Orders__KnownProxy: 172.30.22.2
+      LUMA_BEHIND_PROXY: "true"
     volumes:
       - order-data:/var/lib/luma-orders
     networks:
@@ -19,7 +19,7 @@ services:
         ipv4_address: 172.30.22.3
         aliases: [luma-catalog-api]
     restart: unless-stopped
-    mem_limit: 256m
+    mem_limit: 512m
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     logging:

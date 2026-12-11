@@ -1,0 +1,2 @@
+[*.cs]
+resharper_csharp_naming_rule.private_instance_fields = aaBb

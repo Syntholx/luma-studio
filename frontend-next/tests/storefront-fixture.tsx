@@ -1,0 +1,50 @@
+import { Component, type ReactNode } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { Storefront } from "../components/Storefront";
+import Home from "../app/page";
+import Product from "../app/products/[slug]/page";
+import Cart from "../app/cart/page";
+import Account from "../app/account/layout";
+import Dashboard from "../app/account/page";
+import Login from "../app/login/page";
+class RedirectBoundary extends Component<
+  { children: ReactNode },
+  { error?: Error }
+> {
+  state: { error?: Error } = {};
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error?.message === "Redirect:/login")
+      return <Navigate to="/login" replace />;
+    if (this.state.error) throw this.state.error;
+    return this.props.children;
+  }
+}
+export function App() {
+  return (
+    <Storefront accountsEnabled>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/products/:slug" element={<Product />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route
+          path="/account"
+          element={
+            <RedirectBoundary>
+              <Account>
+                <Dashboard />
+              </Account>
+            </RedirectBoundary>
+          }
+        />
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/produkty/bransoletka-aura"
+          element={<Navigate to="/products/aura-bracelet" />}
+        />
+      </Routes>
+    </Storefront>
+  );
+}

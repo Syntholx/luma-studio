@@ -34,7 +34,7 @@ the ASP.NET Core Identity V3 PBKDF2 hash format; SQLite stores hashes, not passw
 raw session tokens.
 
 Enabled in Development; in other environments the routes are disabled unless
-`Accounts__Enabled=true`. Local storage defaults to `backend-express/data/accounts.db`
+`Accounts__Enabled=true`. Local storage defaults to `frontend-next/data/accounts.db`
 when launched with the API project. `Accounts__DatabasePath` overrides it.
 Before public enablement, configure a persistent writable path and verify HTTPS,
 proxy/rate-limit behavior and account retention. Accounts are capped at 500;

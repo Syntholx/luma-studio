@@ -14,12 +14,12 @@ secrets.json
 appsettings.Production.json
 .env
 .env.*
-!frontend/.env.development
-!frontend/.env.test
 !*.example
 data-protection-keys/
 node_modules/
-frontend/dist/
+/.local/
+# Local files retained from the retired Express service, including SQLite data.
+/backend-express/
 deploy/private/
 *.key
 *.bak

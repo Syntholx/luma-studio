@@ -1,6 +1,6 @@
 # Luma Studio
 
-A responsive jewellery storefront built with React, TypeScript and Tailwind CSS, backed by an Express API in TypeScript. This is a learning project with a working demo checkout, not a real shop.
+A responsive jewellery storefront built with React, TypeScript and Tailwind CSS, with storefront pages and API routes served by Next.js. This is a learning project with a working demo checkout, not a real shop.
 
 [Open the live demo](https://luma.szymon-michalek.dev/)
 
@@ -18,42 +18,45 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 ## Architecture and current status
 
-- **Frontend:** React, TypeScript, Tailwind CSS and Vite. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
-- **Backend:** Node.js 24, Express, Prisma and SQLite. Demo orders expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
+- **Frontend:** React, TypeScript, Tailwind CSS and Next.js App Router. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
+- **Backend:** Node.js 24, Next.js Route Handlers, Prisma and SQLite. Demo orders expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
 - **Accounts:** Registration, sign-in, session restoration and sign-out are live on the public storefront. The API uses the signed-in session to determine which orders appear in the account history. Saved addresses are scoped to the signed-in account in SQLite.
+
+## Repository map
+
+| Path | What lives here |
+| --- | --- |
+| `frontend-next/app/` | Next.js pages, layouts and route handlers under `app/api/` |
+| `frontend-next/components/`, `hooks/` and `services/` | Storefront UI, React state and browser calls to the API |
+| `frontend-next/lib/` | Cart calculations, delivery options and price formatting |
+| `frontend-next/types/` | Shared TypeScript types for products and orders |
+| `frontend-next/server/` | Server-side session checks, catalogue, order pricing and database access |
+| `frontend-next/prisma/` | SQLite schema for the generated Prisma client |
+| `frontend-next/tests/` | Component tests, fixtures and the HTTP integration test |
+| `frontend-next/public/` and `assets/source-images/` | Images served by the shop and their source artwork |
+| `docs/` and `deploy/` | API contracts, Docker images, Caddy and production deployment instructions |
+
+For example, the saved address page starts at `frontend-next/app/account/address/page.tsx`. Its component calls `services/account-address.ts`. The request reaches `app/api/account/address/route.ts`, which delegates to `server/accounts.ts`. All three relative paths are inside `frontend-next/`.
 
 ## Run locally
 
 Requires Node.js 24 and npm. From the repository root:
 
 ```sh
-cd backend-express
-npm ci
-npm run generate
-npm run dev
-```
-
-In a second terminal:
-
-```sh
-cd frontend
+cd frontend-next
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. The development server proxies `/api` to `http://127.0.0.1:5180`. SQLite databases are created locally; no separate database server is required.
+Open the localhost URL printed by Next.js. The storefront and API share a port. Set `Accounts__DatabasePath` and `Orders__DatabasePath` in an untracked `.env.local` to reuse existing local databases.
 
 ## Checks and documentation
 
 ```sh
-cd backend-express
-npm run typecheck
+cd frontend-next
 npm test
-cd ..
-cd frontend
-npm test
-npm run typecheck:tests
 npm run build
+npm run test:http
 ```
 
 Frontend tests use Vitest and Testing Library. API tests cover catalogue responses, order validation and idempotency, and account sessions with isolated test databases.
