@@ -6,10 +6,13 @@ import { SavedAddress as AccountAddress } from "../app/account/address/SavedAddr
 import { AccountOrders } from "../components/AccountOrders.tsx";
 import type { OrderHistoryEntry } from "../types/orders.ts";
 import userEvent from "@testing-library/user-event";
+import { within } from "@testing-library/react";
+import { afterEach } from "vitest";
 import {
   getAccountAddress,
   saveAccountAddress,
 } from "../services/account-address.ts";
+import { AccountPage } from "@/components/AccountPage.tsx";
 vi.mock("../services/orders", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/orders")>();
 
@@ -197,4 +200,63 @@ test("shows the updated address after saving an edit", async () => {
     city: "Demo-City",
   });
   expect(await screen.findByText("City: Demo-City")).toBeInTheDocument();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+test("click Print order button and we have see option for print", async () => {
+  const history: OrderHistoryEntry[] = [
+    {
+      currency: "EUR",
+      createdAt: "2026-11-17T19:00:00Z",
+      orderId: "DEMO-001-test",
+      grandTotal: 283.5,
+      items: [
+        {
+          productId: 1,
+          variantId: 202,
+          quantity: 3,
+          name: "Aura Bracelet",
+          size: "M",
+          unitPrice: 94.5,
+          lineTotal: 283.5,
+        },
+      ],
+    },
+    {
+      currency: "EUR",
+      createdAt: "2026-11-17T19:00:00Z",
+      orderId: "DEMO-002-test",
+      grandTotal: 283.5,
+      items: [
+        {
+          productId: 1,
+          variantId: 202,
+          quantity: 3,
+          name: "Aura Bracelet",
+          size: "M",
+          unitPrice: 94.5,
+          lineTotal: 283.5,
+        },
+      ],
+    },
+  ];
+  vi.mocked(getOrderHistory).mockResolvedValueOnce(history);
+
+  render(<AccountOrders />);
+  const user = userEvent.setup();
+  const Demo2 = await screen.findByRole("heading", {
+    name: "DEMO-002-test",
+  });
+  const Demo1 = await screen.findByRole("heading", { name: "DEMO-001-test" });
+  const card2 = Demo2.closest("article");
+  const card1 = Demo1.closest("article");
+  if (!card2) throw new Error("Order card not found");
+  if (!card1) throw new Error("Order card not found");
+  const printSpy = vi.spyOn(window, "print").mockImplementation(() => {
+    expect(card1).toHaveClass("print:hidden");
+    expect(card2).not.toHaveClass("print:hidden");
+  });
+  await user.click(within(card2).getByRole("button", { name: "Print order" }));
+  expect(printSpy).toHaveBeenCalledTimes(1);
 });

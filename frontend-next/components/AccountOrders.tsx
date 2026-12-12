@@ -3,11 +3,13 @@ import { getOrderHistory } from "../services/orders.ts";
 import type { OrderHistoryEntry } from "../types/orders.ts";
 import { useEffect } from "react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
+
 export function AccountOrders() {
   const [orders, setOrders] = useState<OrderHistoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-
+  const [printOrderId, setPrintOrderId] = useState<string | null>(null);
   useEffect(() => {
     async function loadHistoryOrder() {
       setError("");
@@ -23,9 +25,18 @@ export function AccountOrders() {
     }
     void loadHistoryOrder();
   }, []);
+  function handlePrintOrder(orderId: string) {
+    flushSync(() => setPrintOrderId(orderId));
+    window.print();
+  }
   return (
     <section className="mt-8">
-      <h2 className="mb-4 text-[22px] font-semibold">Order History</h2>
+      <h2 className="mb-4 text-[22px] font-semibold print:hidden">
+        Order History
+      </h2>
+      <h3 className="hidden print:block mb-4 text-[22px] font-semibold">
+        Demo order confirmation
+      </h3>
       {isLoading && <p role="status">Loading order history...</p>}
       {error && (
         <p role="alert" className="text-[#9f2929]">
@@ -39,7 +50,7 @@ export function AccountOrders() {
         {orders.map((order) => (
           <article
             key={order.orderId}
-            className="min-w-0 rounded-xl border border-[#ded5cb] bg-white p-4"
+            className={`min-w-0 rounded-xl border border-[#ded5cb] bg-white p-4 ${printOrderId !== order.orderId ? "print:hidden" : ""}`}
           >
             <h3 className="wrap-anywhere text-base font-semibold">
               {order.orderId}
@@ -67,6 +78,13 @@ export function AccountOrders() {
                 {formatPrice(order.grandTotal)}
               </span>
             </p>
+            <button
+              type="button"
+              onClick={() => handlePrintOrder(order.orderId)}
+              className="mt-4  print:hidden inline-flex min-h-11 items-center justify-center rounded-lg border border-[#765341] px-4 text-sm font-semibold text-[#765341] hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341]"
+            >
+              Print order
+            </button>
           </article>
         ))}
       </div>

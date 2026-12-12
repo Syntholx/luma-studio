@@ -132,7 +132,7 @@ export function Storefront({
   } = state;
   return (
     <Store.Provider value={state}>
-      <header className="w-full max-w-[1120px] mx-auto px-[24px] py-[24px] flex flex-col md:flex-row items-center justify-between gap-4">
+      <header className="w-full max-w-[1120px] mx-auto px-[24px] py-[24px] flex flex-col md:flex-row items-center justify-between gap-4 print:hidden">
         <Link href="/" className="text-xl font-bold">
           Luma Studio
         </Link>
@@ -236,7 +236,7 @@ export function Storefront({
         )}
         {children}
       </main>
-      <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px]">
+      <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px] print:hidden">
         <p>© 2026 Luma Studio</p>
         <p>Delicate jewellery with a touch of colour.</p>
         <p>Demo store. No real purchases are made.</p>
