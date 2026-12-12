@@ -4,6 +4,20 @@ export default function Changelog() {
       <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
       <div className="divide-y divide-[#e5ddd3]">
         <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">12 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">
+            Print order confirmation
+          </h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              You can now print a confirmation for a single order or save it as
+              a PDF. In your order history, select <strong>Print order</strong>{" "}
+              to get a confirmation with that order’s number, date, items and
+              total.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
           <time className="block text-sm text-[#6b6259]">6 December 2026</time>
           <h2 className="mt-2 text-xl font-semibold">Saved addresses</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
