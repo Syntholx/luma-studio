@@ -1,12 +1,12 @@
 import { Component, type ReactNode } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { Storefront } from "../components/Storefront";
-import Home from "../app/page";
-import Product from "../app/products/[slug]/page";
-import Cart from "../app/cart/page";
-import Account from "../app/account/layout";
-import Dashboard from "../app/account/page";
-import Login from "../app/login/page";
+import Home from "../app/(store)/page";
+import Product from "../app/(store)/products/[slug]/page";
+import Cart from "@/app/(store)/cart/page";
+import Account from "../app/(store)/account/layout";
+import Dashboard from "../app/(store)/account/page";
+import Login from "@/app/(store)/login/page";
 class RedirectBoundary extends Component<
   { children: ReactNode },
   { error?: Error }

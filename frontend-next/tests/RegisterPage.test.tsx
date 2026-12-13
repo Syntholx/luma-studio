@@ -36,6 +36,7 @@ test("clears the form after successful registration", async () => {
   registerAccountMock.mockResolvedValueOnce({
     id: "account-1",
     email: "demo@example.test",
+    isAdmin: false,
   });
   render(
     <MemoryRouter>

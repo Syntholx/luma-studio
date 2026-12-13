@@ -1,6 +1,6 @@
 "use client";
-import { useStore } from "@/components/Storefront";
-import { CartPage } from "@/components/CartPage";
+import { useStore } from "@/components/Storefront.tsx";
+import { CartPage } from "@/components/CartPage.tsx";
 export default function Page() {
   const {
     isCatalogLoading,

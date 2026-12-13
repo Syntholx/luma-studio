@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { Account } from "@/types/account.ts";
 import {
   createContext,
   useContext,
@@ -14,9 +15,7 @@ import { getCurrentAccount, logoutAccount } from "../services/auth";
 function useStoreState(accountsEnabled: boolean) {
   const [isSessionLoading, setIsSessionLoading] = useState(true);
   const [sessionError, setSessionError] = useState("");
-  const [account, setAccount] = useState<{ id: string; email: string } | null>(
-    null,
-  );
+  const [account, setAccount] = useState<Account | null>(null);
   const pathname = usePathname();
   useEffect(() => {
     const hash = window.location.hash;
@@ -190,7 +189,14 @@ export function Storefront({
                   </Link>
                 </>
               )}
-
+              {account?.isAdmin && (
+                <Link
+                  href="/admin"
+                  className="min-h-[44px] inline-flex items-center whitespace-nowrap"
+                >
+                  Admin panel
+                </Link>
+              )}
               {account && (
                 <button
                   className="whitespace-nowrap"

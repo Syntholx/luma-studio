@@ -2,9 +2,9 @@ import { type FormEvent } from "react";
 import { useState } from "react";
 import { loginAccount } from "../services/auth";
 import { InvalidCredentialsError } from "../services/auth";
-export function LoginPage(props: {
-  onSignedIn: (account: { id: string; email: string }) => void;
-}) {
+import type { Account } from "@/types/account.ts";
+
+export function LoginPage(props: { onSignedIn: (account: Account) => void }) {
   const [loginMessage, setLoginMessage] = useState<{
     type: "success" | "error";
     text: string;

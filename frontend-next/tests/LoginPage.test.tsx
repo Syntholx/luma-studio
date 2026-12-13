@@ -43,6 +43,7 @@ test("sucess login and clear form", async () => {
   vi.mocked(loginAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
   const onSignedIn = vi.fn();
   render(
@@ -61,6 +62,7 @@ test("sucess login and clear form", async () => {
   expect(onSignedIn).toHaveBeenCalledWith({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
   expect(onSignedIn).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Email address")).toHaveValue("");

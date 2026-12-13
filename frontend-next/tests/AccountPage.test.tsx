@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { getOrderHistory } from "../services/orders.ts";
-import { SavedAddress as AccountAddress } from "../app/account/address/SavedAddress";
+import { SavedAddress as AccountAddress } from "../app/(store)/account/address/SavedAddress.tsx";
 import { AccountOrders } from "../components/AccountOrders.tsx";
 import type { OrderHistoryEntry } from "../types/orders.ts";
 import userEvent from "@testing-library/user-event";

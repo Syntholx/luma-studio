@@ -4,6 +4,22 @@ export default function Changelog() {
       <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
       <div className="divide-y divide-[#e5ddd3]">
         <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">13 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">Admin dashboard</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Administrators can now open <strong>Admin panel</strong> from
+              the store header to see active orders, their total value, and
+              the number of registered accounts and products.
+            </li>
+            <li>
+              The new read-only Orders and Users pages show order details and
+              account roles.
+            </li>
+            <li>Look for the new Luma monogram in your browser tab.</li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
           <time className="block text-sm text-[#6b6259]">12 December 2026</time>
           <h2 className="mt-2 text-xl font-semibold">
             Print order confirmation

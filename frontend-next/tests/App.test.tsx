@@ -415,6 +415,7 @@ test("shows signed-in status when the session returns an account", async () => {
   vi.mocked(getCurrentAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
   const fetchMock = vi
     .fn<typeof fetch>()
@@ -448,6 +449,7 @@ test("logout account", async () => {
   vi.mocked(getCurrentAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
 
   const fetchMock = vi
@@ -472,6 +474,7 @@ test("logout acount with errors", async () => {
   vi.mocked(getCurrentAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
 
   vi.mocked(logoutAccount).mockRejectedValueOnce(new Error("Network error"));
@@ -501,6 +504,7 @@ test("shows the account page when signed in", async () => {
   vi.mocked(getCurrentAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
+    isAdmin: false,
   });
   const fetchMock = vi
     .fn<typeof fetch>()
@@ -562,5 +566,45 @@ test("errors when the accountpage fails to load", async () => {
   ).not.toBeInTheDocument();
   expect(
     within(screen.getByRole("banner")).queryByRole("alert"),
+  ).not.toBeInTheDocument();
+});
+test("shows the admin panel link to administrators", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+    isAdmin: true,
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <App></App>
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: "Admin panel" }),
+  ).toBeInTheDocument();
+});
+
+test("hides the admin panel link from regular users", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    id: "account-1",
+    email: "luma-register-check@example.test",
+    isAdmin: false,
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(JSON.stringify(products)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <App></App>
+    </MemoryRouter>,
+  );
+  await screen.findByRole("link", { name: "Account" });
+  expect(
+    screen.queryByRole("link", { name: "Admin panel" }),
   ).not.toBeInTheDocument();
 });

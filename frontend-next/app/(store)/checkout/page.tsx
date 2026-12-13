@@ -1,6 +1,6 @@
 "use client";
-import { useStore } from "@/components/Storefront";
-import { CheckoutPage } from "@/components/CheckoutPage";
+import { useStore } from "@/components/Storefront.tsx";
+import { CheckoutPage } from "@/components/CheckoutPage.tsx";
 export default function Page() {
   const {
     cart,
