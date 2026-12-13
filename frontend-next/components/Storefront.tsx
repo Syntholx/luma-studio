@@ -3,6 +3,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Account } from "@/types/account.ts";
 import {
+  ShoppingBag,
+  LayoutGrid,
+  Search,
+  UserRound,
+  Shield,
+  LogOut,
+  LogIn,
+  UserRoundPlus,
+} from "lucide-react";
+import {
   createContext,
   useContext,
   useState,
@@ -132,8 +142,14 @@ export function Storefront({
   return (
     <Store.Provider value={state}>
       <header className="w-full max-w-[1120px] mx-auto px-[24px] py-[24px] flex flex-col md:flex-row items-center justify-between gap-4 print:hidden">
-        <Link href="/" className="text-xl font-bold">
-          Luma Studio
+        <Link href="/" className="inline-flex min-h-[44px] shrink-0 items-center">
+          <img
+            src="/images/luma-studio.png"
+            alt="Luma Studio"
+            width={1316}
+            height={422}
+            className="h-auto w-[100px] md:w-[120px]"
+          />
         </Link>
 
         <nav
@@ -142,49 +158,56 @@ export function Storefront({
         >
           <Link
             href="/#collection"
-            className="min-h-[44px] inline-flex items-center"
+            className="min-h-[44px] inline-flex items-center gap-2"
           >
+            <LayoutGrid size={20} strokeWidth={1.75} aria-hidden="true" />
             Collection
           </Link>
           <button
-            className="whitespace-nowrap"
+            className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap"
             type="button"
             aria-expanded={isSearchOpen}
             onClick={() => setIsSearchOpen((open) => !open)}
           >
-            🔍 Search
+            <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+            Search
           </button>
           {accountsEnabled && (
             <>
               {isSessionLoading ? (
                 <span role="status">Checking session...</span>
               ) : sessionError ? null : account ? (
-                <span className="min-h-[44px] inline-flex items-center">
+                <span className="min-h-[44px] inline-flex items-center gap-2">
                   <Link
                     href="/account"
                     className="inline-flex items-center gap-2"
                   >
-                    Account
-                    <img
-                      src="/images/icons/user.svg"
-                      alt=""
-                      width={20}
-                      height={20}
+                    <UserRound
+                      size={20}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
                     />
+                    Account
                   </Link>
                 </span>
               ) : (
                 <>
                   <Link
                     href="/login"
-                    className="min-h-[44px] inline-flex items-center"
+                    className="min-h-[44px] inline-flex items-center gap-2"
                   >
+                    <LogIn size={20} strokeWidth={1.75} aria-hidden="true" />
                     Sign in
                   </Link>
                   <Link
                     href="/register"
-                    className="min-h-[44px] inline-flex items-center"
+                    className="min-h-[44px] inline-flex items-center gap-2"
                   >
+                    <UserRoundPlus
+                      size={20}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     Create an account
                   </Link>
                 </>
@@ -192,18 +215,20 @@ export function Storefront({
               {account?.isAdmin && (
                 <Link
                   href="/admin"
-                  className="min-h-[44px] inline-flex items-center whitespace-nowrap"
+                  className="min-h-[44px] inline-flex items-center whitespace-nowrap gap-2"
                 >
+                  <Shield size={20} strokeWidth={1.75} aria-hidden="true" />
                   Admin panel
                 </Link>
               )}
               {account && (
                 <button
-                  className="whitespace-nowrap"
+                  className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap"
                   type="button"
                   disabled={isSigningOut}
                   onClick={handleSignOut}
                 >
+                  <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
                   Sign out
                 </button>
               )}
@@ -212,8 +237,9 @@ export function Storefront({
 
           <Link
             href="/cart"
-            className="min-h-[44px] inline-flex items-center whitespace-nowrap"
+            className="min-h-[44px] inline-flex items-center whitespace-nowrap gap-2"
           >
+            <ShoppingBag size={20} strokeWidth={1.75} aria-hidden="true" />
             Cart ({cartQuantity})
           </Link>
         </nav>
