@@ -31,20 +31,30 @@ function sessionHash(req: Request) {
 }
 
 export async function current(req: Request) {
-  const key = sessionHash(req);
-  if (!key) return null;
+  return currentFromToken(readToken(req));
+}
+export async function currentFromToken(token: string | undefined) {
+  if (!token || !/^[a-f0-9]{64}$/i.test(token)) return null;
+  const key = hash(token);
   const session = await prisma.demoSessions.findUnique({
     where: { TokenHash: key },
     select: {
       ExpiresAt: true,
-      DemoAccounts: { select: { Id: true, Email: true } },
+      DemoAccounts: { select: { Id: true, Email: true, IsAdmin: true } },
     },
   });
   return session && session.ExpiresAt > BigInt(Date.now())
     ? session.DemoAccounts
     : null;
 }
-
+function readToken(req: Request) {
+  const pair = req.headers
+    .get("cookie")
+    ?.split(";")
+    .map((s) => s.trim())
+    .find((s) => s.startsWith(cookie + "="));
+  return pair?.slice(cookie.length + 1);
+}
 // Identity V3: marker, PRF, iteration count and salt length (network byte order).
 async function passwordHash(password: string) {
   const salt = randomBytes(16);
@@ -146,7 +156,10 @@ export async function register(req: Request) {
     return problem(409, result, "This demo email is already registered.");
   if (result === "account_limit")
     return problem(503, result, "The demo account limit has been reached.");
-  const response = NextResponse.json({ id, email }, { status: 201 });
+  const response = NextResponse.json(
+    { id, email, isAdmin: false },
+    { status: 201 },
+  );
   response.cookies.set(cookie, result.token, {
     ...settings,
     expires: result.expires,
@@ -165,7 +178,11 @@ export async function login(req: Request) {
   if (!valid || !account)
     return problem(401, "invalid_credentials", "Invalid email or password.");
   const session = transaction(accountDb, () => insertSession(req, account.Id));
-  const response = NextResponse.json({ id: account.Id, email: account.Email });
+  const response = NextResponse.json({
+    id: account.Id,
+    email: account.Email,
+    isAdmin: account.IsAdmin,
+  });
   response.cookies.set(cookie, session.token, {
     ...settings,
     expires: session.expires,
@@ -176,7 +193,11 @@ export async function login(req: Request) {
 export async function getMe(req: Request) {
   const account = await current(req);
   return account
-    ? Response.json({ id: account.Id, email: account.Email })
+    ? Response.json({
+        id: account.Id,
+        email: account.Email,
+        isAdmin: account.IsAdmin,
+      })
     : problem(401, "not_authenticated", "Sign in to continue.");
 }
 

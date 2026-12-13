@@ -1,6 +1,6 @@
 "use client";
-import { useStore } from "@/components/Storefront";
-import { RegisterPage } from "@/components/RegisterPage";
+import { useStore } from "@/components/Storefront.tsx";
+import { RegisterPage } from "@/components/RegisterPage.tsx";
 import { notFound } from "next/navigation";
 export default function Page() {
   const { accountsEnabled } = useStore();

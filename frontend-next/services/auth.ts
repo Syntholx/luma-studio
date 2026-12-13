@@ -16,12 +16,13 @@ export async function registerAccount(email: string, password: string) {
     if (
       !isRecord(data) ||
       typeof data.id !== "string" ||
-      typeof data.email !== "string"
+      typeof data.email !== "string" ||
+      typeof data.isAdmin !== "boolean"
     ) {
       throw new Error("Invalid account response.");
     }
 
-    return { id: data.id, email: data.email };
+    return { id: data.id, email: data.email, isAdmin: data.isAdmin };
   }
   if (authResponse.status === 409) {
     let data: unknown;
@@ -54,11 +55,12 @@ export async function loginAccount(email: string, password: string) {
     if (
       !isRecord(data) ||
       typeof data.id !== "string" ||
-      typeof data.email !== "string"
+      typeof data.email !== "string" ||
+      typeof data.isAdmin !== "boolean"
     ) {
       throw new Error("Invalid login response");
     }
-    return { id: data.id, email: data.email };
+    return { id: data.id, email: data.email, isAdmin: data.isAdmin };
   }
   if (loginResponse.status === 401) {
     let data: unknown;
@@ -85,11 +87,12 @@ export async function getCurrentAccount() {
     if (
       !isRecord(data) ||
       typeof data.id !== "string" ||
-      typeof data.email !== "string"
+      typeof data.email !== "string" ||
+      typeof data.isAdmin !== "boolean"
     ) {
       throw new Error("Invalid account response.");
     }
-    return { id: data.id, email: data.email };
+    return { id: data.id, email: data.email, isAdmin: data.isAdmin };
   }
   if (authResponse.status === 401) return null;
 

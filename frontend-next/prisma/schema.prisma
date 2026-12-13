@@ -13,6 +13,7 @@ model DemoAccounts {
   PasswordHash  String
   DemoAddresses DemoAddresses?
   DemoSessions  DemoSessions[]
+  IsAdmin       Boolean        @default(false)
 }
 
 model DemoAddresses {

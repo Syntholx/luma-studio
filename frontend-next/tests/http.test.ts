@@ -6,6 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
 test("catalogue, sessions, address isolation, guest checkout and order replay", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "luma-http-"));
@@ -89,10 +90,36 @@ test("catalogue, sessions, address isolation, guest checkout and order replay", 
   assert.equal((await (await call("products")).json()).length, 3);
   assert.equal((await call("products/aura-bracelet")).status, 200);
   assert.equal((await call("account/address")).status, 401);
+  const response = await call("admin/summary");
+  assert.equal(response.status, 401);
   const register = await call("auth/register", "POST", credentials);
   assert.equal(register.status, 201);
+  const registeredAccount = await register.json();
+  assert.equal(registeredAccount.isAdmin, false);
   const cookie = register.headers.get("set-cookie")!.split(";")[0];
   const auth = { cookie };
+  assert.equal(
+    (await call("admin/summary", "GET", undefined, auth)).status,
+    403,
+  );
+  const accountDb = new DatabaseSync(join(dir, "accounts.db"));
+  accountDb
+    .prepare("UPDATE DemoAccounts SET IsAdmin = 1 WHERE Email = ?")
+    .run(credentials.email);
+  accountDb.close();
+  const administrator = await call("auth/me", "GET", undefined, auth);
+  assert.equal(administrator.status, 200);
+  const hasAdmin = await administrator.json();
+  assert.equal(hasAdmin.isAdmin, true);
+  const adminSummary = await call("admin/summary", "GET", undefined, auth);
+  assert.equal(adminSummary.status, 200);
+  const admin = await adminSummary.json();
+  assert.deepEqual(admin, {
+    activeOrderCount: 0,
+    registeredAccountCount: 1,
+    productCount: 3,
+    totalOrderValue: 0,
+  });
   assert.equal(
     (await call("account/address", "GET", undefined, auth)).status,
     204,
@@ -122,6 +149,15 @@ test("catalogue, sessions, address isolation, guest checkout and order replay", 
   const replay = await call("orders", "POST", order, { ...auth, ...key });
   assert.equal(replay.status, 200);
   assert.deepEqual(await replay.json(), confirmation);
+  const adminSummaryAfter = await call("admin/summary", "GET", undefined, auth);
+  assert.equal(adminSummaryAfter.status, 200);
+  const summaryData = await adminSummaryAfter.json();
+  assert.deepEqual(summaryData, {
+    activeOrderCount: 1,
+    registeredAccountCount: 2,
+    productCount: 3,
+    totalOrderValue: 203.99,
+  });
   assert.equal((await call("orders", "POST", order, key)).status, 409);
   assert.equal(
     (await call("orders", "POST", order, { "Idempotency-Key": randomUUID() }))
@@ -147,7 +183,11 @@ test("catalogue, sessions, address isolation, guest checkout and order replay", 
     204,
   );
   assert.equal((await call("auth/me", "GET", undefined, auth)).status, 401);
-  assert.equal((await call("auth/login", "POST", credentials)).status, 200);
+  const login = await call("auth/login", "POST", credentials);
+  assert.equal(login.status, 200);
+  const loggedAccount = await login.json();
+  assert.equal(loggedAccount.isAdmin, true);
+
   assert.equal((await call("products", "POST", {})).status, 405);
   const unavailable = await call(
     "orders",

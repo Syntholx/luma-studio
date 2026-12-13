@@ -40,11 +40,22 @@ export const orderDb = openDatabase(
   process.env.Orders__DatabasePath,
 ).db;
 accountDb.exec(`
-  CREATE TABLE IF NOT EXISTS DemoAccounts (Id TEXT NOT NULL PRIMARY KEY, Email TEXT NOT NULL UNIQUE, PasswordHash TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS DemoAccounts (Id TEXT NOT NULL PRIMARY KEY, Email TEXT NOT NULL UNIQUE, PasswordHash TEXT NOT NULL, IsAdmin INTEGER NOT NULL DEFAULT 0);
   CREATE TABLE IF NOT EXISTS DemoSessions (TokenHash TEXT NOT NULL PRIMARY KEY, AccountId TEXT NOT NULL REFERENCES DemoAccounts(Id) ON DELETE CASCADE, ExpiresAt INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS IX_DemoSessions_AccountId ON DemoSessions(AccountId);
   CREATE TABLE IF NOT EXISTS DemoAddresses (AccountId TEXT NOT NULL PRIMARY KEY REFERENCES DemoAccounts(Id) ON DELETE CASCADE, StreetAddress TEXT NOT NULL, PostalCode TEXT NOT NULL, City TEXT NOT NULL);
 `);
+if (
+  !accountDb
+    .prepare("PRAGMA table_info(DemoAccounts)")
+    .all()
+    .some((column) => column.name === "IsAdmin")
+) {
+  accountDb.exec(
+    "ALTER TABLE DemoAccounts ADD COLUMN IsAdmin INTEGER NOT NULL DEFAULT 0",
+  );
+}
+
 transaction(orderDb, () => {
   orderDb.exec(`
     CREATE TABLE IF NOT EXISTS DemoOrders (IdempotencyKey TEXT PRIMARY KEY, RequestHash TEXT NOT NULL, ResponseJson TEXT NOT NULL, ExpiresAt INTEGER NOT NULL, AccountId TEXT);
