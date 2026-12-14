@@ -69,12 +69,14 @@ export function SavedAddress() {
   }
   return (
     <section>
-      <h2 className="font-semibold mb-4 text-[22px] mt-4">Demo address</h2>
+      <h2 className="font-semibold mb-4 text-xl mt-0">Demo address</h2>
       {(savedAddress === null || isEditing) &&
         !isAddressLoading &&
         addressError === "" && (
           <>
-            {savedAddress === null && <p>No saved address. </p>}
+            {savedAddress === null && (
+              <p className="mb-2">No saved address. </p>
+            )}
 
             <p className="text-[#765341] mb-2">
               Use a fictional address for this demo.

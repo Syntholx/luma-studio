@@ -30,10 +30,8 @@ export function AccountOrders() {
     window.print();
   }
   return (
-    <section className="mt-8">
-      <h2 className="mb-4 text-[22px] font-semibold print:hidden">
-        Order History
-      </h2>
+    <section className="mt-0">
+      <h2 className="mb-4 text-xl font-semibold print:hidden">Order History</h2>
       <h3 className="hidden print:block mb-4 text-[22px] font-semibold">
         Demo order confirmation
       </h3>

@@ -1,14 +1,20 @@
+ARG NPM_VERSION=12.2.3
 FROM node:24-bookworm AS build
+ARG NPM_VERSION
 WORKDIR /app
 COPY frontend-next/package*.json ./
 RUN --mount=type=secret,id=build-ca \
     if [ -f /run/secrets/build-ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build-ca; fi; \
-    npm ci && npm rebuild better-sqlite3
+    npm install -g "npm@${NPM_VERSION}" --no-audit --no-fund && npm ci && npm rebuild better-sqlite3
 COPY frontend-next/ ./
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && npm run test:http && npm prune --omit=dev --ignore-scripts
 
 FROM node:24-bookworm-slim
+RUN rm -rf /usr/local/lib/node_modules/npm
+COPY --from=build /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+ARG NPM_VERSION
+RUN test "$(npm --version)" = "$NPM_VERSION"
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
