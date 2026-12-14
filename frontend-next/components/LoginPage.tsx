@@ -3,35 +3,36 @@ import { useState } from "react";
 import { loginAccount } from "../services/auth";
 import { InvalidCredentialsError } from "../services/auth";
 import type { Account } from "@/types/account.ts";
+import { useRouter } from "next/navigation";
 
 export function LoginPage(props: { onSignedIn: (account: Account) => void }) {
-  const [loginMessage, setLoginMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [loginError, setLoginError] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+
     const email = formData.get("email");
     const password = formData.get("password");
     if (typeof email !== "string" || typeof password !== "string") return;
     const normalizedEmail = email.trim().toLowerCase();
     const form = event.currentTarget;
-    setLoginMessage(null);
+    setLoginError("");
     try {
       setIsSubmitting(true);
       const account = await loginAccount(normalizedEmail, password);
       props.onSignedIn(account);
-      setLoginMessage({ type: "success", text: "Signed in" });
       form.reset();
+      router.replace("/account");
     } catch (error) {
       if (error instanceof InvalidCredentialsError) {
-        setLoginMessage({ type: "error", text: "Incorrect email or password" });
+        setLoginError("Incorrect email or password");
         return;
       }
-      setLoginMessage({ type: "error", text: "Could not login account" });
+      setLoginError("Could not sign in. Please try again.");
       return;
     } finally {
       setIsSubmitting(false);
@@ -71,13 +72,10 @@ export function LoginPage(props: { onSignedIn: (account: Account) => void }) {
         >
           {isSubmitting ? "Logging in..." : "Sign in"}
         </button>
-        {loginMessage?.type === "error" && (
+        {loginError !== "" && (
           <p role="alert" className="text-[#9f2929]">
-            {loginMessage.text}
+            {loginError}
           </p>
-        )}
-        {loginMessage?.type === "success" && (
-          <p role="status">{loginMessage.text}</p>
         )}
       </form>
     </section>

@@ -1,10 +1,12 @@
-import { expect, test, vi } from "vitest";
+import { expect, test, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { LoginPage } from "../components/LoginPage";
 import { loginAccount } from "../services/auth";
 import { InvalidCredentialsError } from "../services/auth";
+import { replace } from "@/tests/navigation.ts";
+
 vi.mock("../services/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/auth")>();
 
@@ -12,6 +14,9 @@ vi.mock("../services/auth", async (importOriginal) => {
     ...actual,
     loginAccount: vi.fn(),
   };
+});
+beforeEach(() => {
+  replace.mockClear();
 });
 test("shows an error and keeps the email after a failed sign-in.", async () => {
   vi.mocked(loginAccount).mockRejectedValueOnce(
@@ -37,9 +42,10 @@ test("shows an error and keeps the email after a failed sign-in.", async () => {
   expect(screen.getByLabelText("Email address")).toHaveValue(
     "luma-register-check@example.test",
   );
+  expect(replace).not.toHaveBeenCalled();
 });
 
-test("sucess login and clear form", async () => {
+test("redirects to the account page after successful sign-in", async () => {
   vi.mocked(loginAccount).mockResolvedValueOnce({
     id: "account-1",
     email: "luma-register-check@example.test",
@@ -58,7 +64,7 @@ test("sucess login and clear form", async () => {
   );
   await user.type(screen.getByLabelText("Password"), "Demo!Luma4827");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(await screen.findByRole("status")).toHaveTextContent("Signed in");
+  expect(replace).toHaveBeenCalledWith("/account");
   expect(onSignedIn).toHaveBeenCalledWith({
     id: "account-1",
     email: "luma-register-check@example.test",
