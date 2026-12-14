@@ -1,0 +1,109 @@
+"use client";
+import { Account } from "@/types/account.ts";
+import { useState } from "react";
+import { Search } from "lucide-react";
+
+export type UsersTableProps = {
+  users: Account[];
+};
+
+export function UsersTable(props: UsersTableProps) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchUsers, setSearchUsers] = useState("");
+  const filteredUsers = props.users.filter((user) =>
+    user.email.toLowerCase().includes(searchUsers.toLowerCase()),
+  );
+  return (
+    <>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={searchOpen}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#765341] px-4 text-sm font-semibold text-white hover:bg-[#5f4234]"
+          onClick={() => {
+            setSearchUsers("");
+            setSearchOpen((open) => !open);
+          }}
+        >
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+          {searchOpen ? "Close" : "Search"}
+        </button>
+
+        {searchOpen && (
+          <input
+            className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#765341] sm:max-w-[320px]"
+            type="search"
+            placeholder="Search users..."
+            aria-label="Search users"
+            value={searchUsers}
+            onChange={(event) => setSearchUsers(event.target.value)}
+          ></input>
+        )}
+        {searchUsers !== "" && (
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-[#ded5cb] bg-white px-4 text-sm font-medium text-[#765341] hover:bg-[#efe7dd]"
+            onClick={() => setSearchUsers("")}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      {searchUsers !== "" && (
+        <p className="mt-2 text-sm text-[#765341]">
+          Users found: {filteredUsers.length}
+        </p>
+      )}
+      <div className="mt-6 overflow-x-auto rounded-xl border border-[#ded5cb] bg-white">
+        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <thead className="bg-[#efe7dd]">
+            <tr>
+              <th
+                scope="col"
+                className="px-5 py-4 font-semibold whitespace-nowrap"
+              >
+                User ID
+              </th>
+              <th
+                scope="col"
+                className="px-5 py-4 font-semibold whitespace-nowrap"
+              >
+                Email
+              </th>
+              <th
+                scope="col"
+                className="px-5 py-4 font-semibold whitespace-nowrap"
+              >
+                Role
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredUsers.map((user) => (
+              <tr
+                key={user.id}
+                className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
+              >
+                <td className="px-5 py-4 whitespace-nowrap">{user.id}</td>
+                <td className="px-5 py-4 whitespace-nowrap">{user.email} </td>
+                <td className="px-5 py-4 whitespace-nowrap">
+                  {user.isAdmin ? "Administrator" : "Customer"}
+                </td>
+              </tr>
+            ))}
+            {filteredUsers.length === 0 && (
+              <tr>
+                <td
+                  colSpan={3}
+                  className="px-5 py-8 text-center text-[#765341]"
+                >
+                  No users found
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
