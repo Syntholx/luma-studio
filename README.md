@@ -16,6 +16,32 @@ A responsive jewellery storefront built with React, TypeScript and Tailwind CSS,
 
 The API validates the order and calculates prices and delivery. The checkout clears the cart only after a confirmed success. When a request has an uncertain outcome, retrying in the same checkout view reuses the order data and idempotency key.
 
+## Product roadmap
+
+**Live baseline — [v1.0.0](https://github.com/Syntholx/luma-studio/tree/v1.0.0).** The demo includes customer accounts, saved addresses, printable order history and a read-only admin panel with email search.
+
+**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** Role filtering is on `main` and will reach the demo with the rest of the admin update. Checkmarks below mean the feature is live.
+
+- [ ] Filter users by role and email together ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)).
+- [ ] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10).
+- [ ] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11).
+- [ ] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12).
+- [ ] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13).
+
+| Target | Planned features |
+| --- | --- |
+| v1.2.0 | Order details for customers and administrators |
+| v1.3.0 | Persistent orders, fulfilment status and demo tracking |
+| v1.4.0 | Customer profiles, multiple addresses and account security |
+| v1.5.0 | Wishlists, product discovery and image galleries |
+| v1.6.0 | Product catalogue management and image uploads |
+| v1.7.0 | Variant inventory and reordering |
+| v1.8.0 | Discounts, returns, notifications and demo documents |
+| v1.9.0 | Sales charts and admin analytics |
+| v2.0.0 | Performance, accessibility, SEO and English, Dutch and Polish storefronts |
+
+Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for development progress. We merge completed features into `main` and mark them `awaiting release`. Each milestone gets a combined changelog, a Git tag and a GitHub Release before deployment. We apply `deployed` after verifying the live demo. Urgent fixes can ship separately as patches.
+
 ## Architecture and current status
 
 - **Frontend:** React, TypeScript, Tailwind CSS and Next.js App Router. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
