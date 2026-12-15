@@ -10,9 +10,24 @@ export type UsersTableProps = {
 export function UsersTable(props: UsersTableProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchUsers, setSearchUsers] = useState("");
-  const filteredUsers = props.users.filter((user) =>
-    user.email.toLowerCase().includes(searchUsers.toLowerCase()),
-  );
+  const [roleFilter, setRoleFilter] = useState("All");
+  const resetFilter = () => {
+    setSearchUsers("");
+    setRoleFilter("All");
+  };
+
+  const hasActiveFilters = searchUsers !== "" || roleFilter !== "All";
+  const filteredUsers = props.users.filter((user) => {
+    const matchesEmail = user.email
+      .toLowerCase()
+      .includes(searchUsers.toLowerCase());
+    const matchesRole =
+      roleFilter === "All" ||
+      (roleFilter === "Customer" && user.isAdmin === false) ||
+      (roleFilter === "Administrator" && user.isAdmin);
+
+    return matchesEmail && matchesRole;
+  });
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -21,7 +36,7 @@ export function UsersTable(props: UsersTableProps) {
           aria-expanded={searchOpen}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#765341] px-4 text-sm font-semibold text-white hover:bg-[#5f4234]"
           onClick={() => {
-            setSearchUsers("");
+            resetFilter();
             setSearchOpen((open) => !open);
           }}
         >
@@ -39,21 +54,44 @@ export function UsersTable(props: UsersTableProps) {
             onChange={(event) => setSearchUsers(event.target.value)}
           ></input>
         )}
-        {searchUsers !== "" && (
+        {searchOpen && (
+          <>
+            <label
+              htmlFor="sort-roles"
+              className="text-sm font-medium text-[#765341]"
+            >
+              Filter by role
+            </label>
+
+            <select
+              id="sort-roles"
+              value={roleFilter}
+              className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] sm:w-auto"
+              onChange={(event) => setRoleFilter(event.target.value)}
+            >
+              <option value="All">All Roles</option>
+              <option value="Customer">Customer</option>
+              <option value="Administrator">Administrator</option>
+            </select>
+          </>
+        )}
+
+        {hasActiveFilters && (
           <button
             type="button"
             className="min-h-11 rounded-lg border border-[#ded5cb] bg-white px-4 text-sm font-medium text-[#765341] hover:bg-[#efe7dd]"
-            onClick={() => setSearchUsers("")}
+            onClick={resetFilter}
           >
             Clear
           </button>
         )}
       </div>
-      {searchUsers !== "" && (
+      {hasActiveFilters && (
         <p className="mt-2 text-sm text-[#765341]">
           Users found: {filteredUsers.length}
         </p>
       )}
+
       <div className="mt-6 overflow-x-auto rounded-xl border border-[#ded5cb] bg-white">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead className="bg-[#efe7dd]">
