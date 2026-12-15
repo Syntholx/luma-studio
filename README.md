@@ -20,9 +20,9 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 **Live baseline — [v1.0.0](https://github.com/Syntholx/luma-studio/tree/v1.0.0).** The demo includes customer accounts, saved addresses, printable order history and a read-only admin panel with email search.
 
-**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** Role filtering is on `main` and will reach the demo with the rest of the admin update. Checkmarks below mean the feature is live.
+**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** Role filtering is on `main` and will reach the demo with the rest of the admin update. Checkmarks show which features have merged into `main`.
 
-- [ ] Filter users by role and email together ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)).
+- [x] Filter users by role and email together ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)). **Awaiting release in v1.1.0.**
 - [ ] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10).
 - [ ] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11).
 - [ ] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12).
