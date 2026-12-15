@@ -4,6 +4,21 @@ export default function Changelog() {
       <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
       <div className="divide-y divide-[#e5ddd3]">
         <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">15 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">Admin user filtering</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Administrators can now filter users by role, choosing between all
+              users, administrators and customers.
+            </li>
+            <li>
+              Role filters can be combined with email search to narrow down
+              results. Clearing or closing the search resets both filters and
+              restores the full user list.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
           <time className="block text-sm text-[#6b6259]">14 December 2026</time>
           <h2 className="mt-2 text-xl font-semibold">
             Sign-in and admin panel improvements
