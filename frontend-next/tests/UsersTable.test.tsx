@@ -8,7 +8,7 @@ const users: Account[] = [
   {
     id: "Ala",
     email: "Ala-test@example.test",
-    isAdmin: false,
+    isAdmin: true,
   },
   {
     id: "Bartek",
@@ -59,17 +59,24 @@ test('"clears the search and restores all users"', async () => {
     name: "Search users",
   });
   await user.type(searchUsers, "ALA");
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Administrator",
+  );
   expect(
     screen.queryByText("Bartek-test@example.test"),
   ).not.toBeInTheDocument();
   const clearButton = screen.getByRole("button", { name: "Clear" });
   await user.click(clearButton);
   expect(searchUsers).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "Filter by role" })).toHaveValue(
+    "All",
+  );
   expect(screen.getByText("Bartek-test@example.test")).toBeInTheDocument();
   expect(screen.getByText("Ala-test@example.test")).toBeInTheDocument();
   expect(screen.queryByText(/Users found:/)).not.toBeInTheDocument();
 });
-test("close button and restore all users", async () => {
+test("closes the search and resets both filters", async () => {
   render(<UsersTable users={users} />);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
@@ -78,12 +85,18 @@ test("close button and restore all users", async () => {
     name: "Search users",
   });
   await user.type(searchUsers, "ALA");
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Administrator",
+  );
   expect(
     screen.queryByText("Bartek-test@example.test"),
   ).not.toBeInTheDocument();
   const closeButton = screen.getByRole("button", { name: "Close" });
   await user.click(closeButton);
-
+  expect(
+    screen.queryByRole("combobox", { name: "Filter by role" }),
+  ).not.toBeInTheDocument();
   expect(searchUsers).not.toBeInTheDocument();
   expect(screen.queryByText(/Users found:/)).not.toBeInTheDocument();
   expect(screen.getByText("Bartek-test@example.test")).toBeInTheDocument();
@@ -93,4 +106,58 @@ test("close button and restore all users", async () => {
     name: "Search users",
   });
   expect(newSearch).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "Filter by role" })).toHaveValue(
+    "All",
+  );
+});
+test("filters users by administrator role", async () => {
+  render(<UsersTable users={users} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Administrator",
+  );
+  expect(screen.getByText("Ala-test@example.test")).toBeInTheDocument();
+  expect(
+    screen.queryByText("Bartek-test@example.test"),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Users found: 1")).toBeInTheDocument();
+  const clearButton = screen.getByRole("button", { name: "Clear" });
+  expect(clearButton).toBeInTheDocument();
+});
+test("combines email search with the selected role filter", async () => {
+  render(<UsersTable users={users} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Administrator",
+  );
+  const searchUsers = await screen.findByRole("searchbox", {
+    name: "Search users",
+  });
+  await user.type(searchUsers, "Bartek");
+  expect(screen.getByText("Users found: 0")).toBeInTheDocument();
+  expect(screen.getByText("No users found")).toBeInTheDocument();
+  expect(
+    screen.queryByText("Bartek-test@example.test"),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Ala-test@example.test")).not.toBeInTheDocument();
+});
+test("filters users by customer role", async () => {
+  render(<UsersTable users={users} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Customer",
+  );
+  expect(screen.getByText("Bartek-test@example.test")).toBeInTheDocument();
+  expect(screen.queryByText("Ala-test@example.test")).not.toBeInTheDocument();
+  expect(screen.getByText("Users found: 1")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
 });
