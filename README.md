@@ -22,7 +22,7 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 **In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** Role filtering and order search are on `main` and will reach the demo with the rest of the admin update. Checkmarks show which features have merged into `main`.
 
-- [x] Filter users by role and email together ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)). **Awaiting release in v1.1.0.**
+- [x] [Filter users by role and email](https://github.com/Syntholx/luma-studio/issues/69) ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)). **Awaiting release in v1.1.0.**
 - [x] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10) ([merged in PR #68](https://github.com/Syntholx/luma-studio/pull/68)). **Awaiting release in v1.1.0.**
 - [ ] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11).
 - [ ] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12).
