@@ -9,6 +9,7 @@ export type OrdersTableProps = {
 
 export function OrdersTable(props: OrdersTableProps) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [sortOption, setSortOption] = useState("date-desc");
   const [searchOrders, setSearchOrders] = useState("");
   const filteredOrders = props.orders.filter((order) => {
     return order.orderId.toLowerCase().includes(searchOrders.toLowerCase());
@@ -16,50 +17,91 @@ export function OrdersTable(props: OrdersTableProps) {
   const resetFilters = () => {
     setSearchOrders("");
   };
+
+  const sortedOrders = [...filteredOrders].sort((a, b) => {
+    if (sortOption === "total-asc") {
+      return a.grandTotal - b.grandTotal;
+    }
+    if (sortOption === "total-desc") {
+      return b.grandTotal - a.grandTotal;
+    }
+    const dateA = new Date(a.createdAt).getTime();
+    const dateB = new Date(b.createdAt).getTime();
+    if (sortOption === "date-asc") {
+      return dateA - dateB;
+    }
+    if (sortOption === "date-desc") {
+      return dateB - dateA;
+    }
+    return 0;
+  });
+
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={searchOpen}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#765341] px-4 text-sm font-semibold text-white hover:bg-[#5f4234]"
-          onClick={() => {
-            setSearchOpen((open) => !open);
-            if (searchOpen) {
-              resetFilters();
-            }
-          }}
-        >
-          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
-          {searchOpen ? "Close" : "Search"}
-        </button>
-
-        {searchOpen && (
-          <input
-            className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#765341] sm:max-w-[320px]"
-            type="search"
-            placeholder="Search orders..."
-            aria-label="Search orders"
-            value={searchOrders}
-            onChange={(event) => setSearchOrders(event.target.value)}
-          ></input>
-        )}
-        {searchOrders && (
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={resetFilters}
-            className="min-h-11 rounded-lg border border-[#ded5cb] bg-white px-4 text-sm font-medium text-[#765341] hover:bg-[#efe7dd]"
+            aria-expanded={searchOpen}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#765341] px-4 text-sm font-semibold text-white hover:bg-[#5f4234]"
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              if (searchOpen) {
+                resetFilters();
+              }
+            }}
           >
-            Clear
+            <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+            {searchOpen ? "Close" : "Search"}
           </button>
-        )}
+
+          {searchOpen && (
+            <input
+              className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#765341] sm:max-w-[320px]"
+              type="search"
+              placeholder="Search orders..."
+              aria-label="Search orders"
+              value={searchOrders}
+              onChange={(event) => setSearchOrders(event.target.value)}
+            ></input>
+          )}
+          {searchOrders && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="min-h-11 rounded-lg border border-[#ded5cb] bg-white px-4 text-sm font-medium text-[#765341] hover:bg-[#efe7dd]"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <label
+            htmlFor="sort-by"
+            className="text-sm font-medium text-[#765341] whitespace-nowrap"
+          >
+            Sort by
+          </label>
+          <select
+            id="sort-by"
+            name="sort-by"
+            value={sortOption}
+            className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] sm:w-auto"
+            onChange={(event) => setSortOption(event.target.value)}
+          >
+            <option value="total-desc">Highest total</option>
+            <option value="total-asc">Lowest total</option>
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+          </select>
+        </div>
       </div>
       {searchOrders !== "" && searchOpen && (
         <p className="mt-2 text-sm text-[#765341]">
           Orders found: {filteredOrders.length}{" "}
         </p>
       )}
-
       <div className="mt-6 overflow-x-auto rounded-xl border border-[#ded5cb] bg-white">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead className="bg-[#efe7dd]">
@@ -91,7 +133,7 @@ export function OrdersTable(props: OrdersTableProps) {
             </tr>
           </thead>
           <tbody>
-            {filteredOrders.map((order) => (
+            {sortedOrders.map((order) => (
               <tr
                 key={order.orderId}
                 className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
