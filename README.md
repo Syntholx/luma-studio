@@ -27,6 +27,9 @@ The API validates the order and calculates prices and delivery. The checkout cle
 - [x] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11) ([merged in PR #70](https://github.com/Syntholx/luma-studio/pull/70)). **Awaiting release in v1.1.0.**
 - [ ] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12).
 - [ ] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13).
+- [ ] [Separate demo mode from store logic and migrate demo-prefixed names](https://github.com/Syntholx/luma-studio/issues/71). Finish this task after #12 and #13, before v1.2.0. Keep the public store in demo mode.
+
+New orders will keep an internal UUID and display an annual order number such as `2026-000001`. A persistent database counter starts at 1 each year. Allocate the number and save the order in one transaction. Retries reuse the original number, and expired orders never free up numbers. Existing `DEMO-` numbers remain valid in search, history and print.
 
 | Target | Planned features |
 | --- | --- |
