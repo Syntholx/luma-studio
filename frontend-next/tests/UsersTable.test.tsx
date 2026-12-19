@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { UsersTable } from "@/app/admin/users/UsersTable.tsx";
 import { Account } from "@/types/account.ts";
 import userEvent from "@testing-library/user-event";
+import { OrdersTable } from "@/app/admin/orders/OrdersTable.tsx";
 
 const users: Account[] = [
   {
@@ -16,6 +17,12 @@ const users: Account[] = [
     isAdmin: false,
   },
 ];
+
+const usersForPagination = Array.from({ length: 11 }, (_, index) => ({
+  id: `user-${index + 1}`,
+  email: `user-${String(index + 1).padStart(2, "0")}@example.test`,
+  isAdmin: index === 10,
+}));
 
 test("filters users by email regardless of letter case", async () => {
   render(<UsersTable users={users} />);
@@ -261,4 +268,127 @@ test("sorts users by email regardless of letter case", () => {
   const rows = screen.getAllByRole("row");
   expect(rows[1]).toHaveTextContent("ALA-test@example.test");
   expect(rows[2]).toHaveTextContent("ala-test@example.test");
+});
+test("navigates between pages of users", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const nextRows = screen.getAllByRole("row");
+  expect(nextRows).toHaveLength(2);
+  expect(screen.getByText("user-11@example.test")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Previous" }));
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const firstRows = screen.getAllByRole("row");
+  expect(firstRows).toHaveLength(11);
+});
+test("resets pagination when filtering users by role", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Filter by role" }),
+    "Administrator",
+  );
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(2);
+  expect(screen.getByText("user-11@example.test")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("navigation", { name: "Users pagination" }),
+  ).not.toBeInTheDocument();
+});
+test("resets pagination when searching for a user", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchUsers = await screen.findByRole("searchbox", {
+    name: "Search users",
+  });
+  await user.type(searchUsers, "user-02");
+  expect(
+    screen.queryByRole("navigation", { name: "Users pagination" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("user-02@example.test")).toBeInTheDocument();
+  expect(screen.getByText("Users found: 1")).toBeInTheDocument();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(2);
+});
+test("resets pagination when sorting users by email", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const rows = screen.getAllByRole("row");
+  expect(rows[1]).toHaveTextContent("user-11@example.test");
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Sort by" }),
+    "Email Z-A",
+  );
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const nextRows = screen.getAllByRole("row");
+  expect(nextRows[1]).toHaveTextContent("user-11@example.test");
+  expect(nextRows[2]).toHaveTextContent("user-10@example.test");
+  expect(nextRows[10]).toHaveTextContent("user-02@example.test");
+});
+test("resets pagination when clearing user filters", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchUsers = await screen.findByRole("searchbox", {
+    name: "Search users",
+  });
+  await user.type(searchUsers, "user-");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(2);
+  const clearButton = screen.getByRole("button", { name: "Clear" });
+  await user.click(clearButton);
+  const nextRows = screen.getAllByRole("row");
+  expect(nextRows).toHaveLength(11);
+  expect(screen.getByRole("searchbox", { name: "Search users" })).toHaveValue(
+    "",
+  );
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+});
+test("resets pagination when close button is clicked", async () => {
+  render(<UsersTable users={usersForPagination} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchUsers = await screen.findByRole("searchbox", {
+    name: "Search users",
+  });
+  await user.type(searchUsers, "user-");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(searchUsers).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  expect(screen.getByRole("searchbox", { name: "Search users" })).toHaveValue(
+    "",
+  );
+});
+test("hides pagination when there are exactly ten users", () => {
+  const users = usersForPagination.slice(0, 10);
+  render(<UsersTable users={users} />);
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(
+    screen.queryByRole("navigation", { name: "Users pagination" }),
+  ).not.toBeInTheDocument();
 });

@@ -3,6 +3,7 @@ import { OrderHistoryEntry } from "@/types/orders.ts";
 import { expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
 const ordersToSort: OrderHistoryEntry[] = [
   {
     orderId: "DEMO-001",
@@ -94,7 +95,10 @@ const orders: OrderHistoryEntry[] = [
     ],
   },
 ];
-
+const ordersForPagination = Array.from({ length: 11 }, (_, index) => ({
+  ...ordersToSort[0],
+  orderId: `ORDER-${index + 1}`,
+}));
 test("shows an empty state when there are no active orders", () => {
   const orders: OrderHistoryEntry[] = [];
   render(<OrdersTable orders={orders} />);
@@ -299,4 +303,113 @@ test("preserves the original order when totals are equal", async () => {
   expect(rows[1]).toHaveTextContent("DEMO-002");
   expect(rows[2]).toHaveTextContent("DEMO-001");
   expect(rows[3]).toHaveTextContent("DEMO-103");
+});
+test("pagination orders in admin panel", async () => {
+  render(<OrdersTable orders={ordersForPagination} />);
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  const newRows = screen.getAllByRole("row");
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  expect(newRows).toHaveLength(2);
+  expect(screen.getByText("ORDER-11")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Previous" }));
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const firstPageRows = screen.getAllByRole("row");
+  expect(screen.queryByText("ORDER-11")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  expect(firstPageRows).toHaveLength(11);
+});
+test("resets pagination when searching for an order", async () => {
+  render(<OrdersTable orders={ordersForPagination} />);
+  const user = userEvent.setup();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchOrders = await screen.findByRole("searchbox", {
+    name: "Search orders",
+  });
+  await user.type(searchOrders, "ORDER-2");
+  const newRows = screen.getAllByRole("row");
+  expect(newRows).toHaveLength(2);
+  expect(screen.getByText("ORDER-2")).toBeInTheDocument();
+  expect(screen.queryByText("ORDER-11")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("navigation", { name: "Orders pagination" }),
+  ).not.toBeInTheDocument();
+});
+test("resets pagination when sorting changes", async () => {
+  render(<OrdersTable orders={ordersForPagination} />);
+  const user = userEvent.setup();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  const newRows = screen.getAllByRole("row");
+  expect(newRows).toHaveLength(2);
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Sort by" }),
+    "Highest total",
+  );
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const firstPageRows = screen.getAllByRole("row");
+  expect(firstPageRows).toHaveLength(11);
+});
+
+test("resets pagination when clearing the order search", async () => {
+  render(<OrdersTable orders={ordersForPagination} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchOrders = await screen.findByRole("searchbox", {
+    name: "Search orders",
+  });
+  await user.type(searchOrders, "ORDER-");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Clear" }));
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  expect(searchOrders).toHaveValue("");
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+});
+test("resets pagination when closing the order search", async () => {
+  render(<OrdersTable orders={ordersForPagination} />);
+  const user = userEvent.setup();
+  const searchButton = screen.getByRole("button", { name: "Search" });
+  await user.click(searchButton);
+  const searchOrders = await screen.findByRole("searchbox", {
+    name: "Search orders",
+  });
+  await user.type(searchOrders, "ORDER-");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(searchOrders).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  expect(screen.getByRole("searchbox", { name: "Search orders" })).toHaveValue(
+    "",
+  );
+});
+test("hides pagination when there are exactly ten orders", () => {
+  const orders = ordersForPagination.slice(0, 10);
+  render(<OrdersTable orders={orders} />);
+  const rows = screen.getAllByRole("row");
+  expect(rows).toHaveLength(11);
+  expect(
+    screen.queryByRole("navigation", { name: "Orders pagination" }),
+  ).not.toBeInTheDocument();
 });

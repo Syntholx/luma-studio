@@ -3,11 +3,16 @@ import { type OrderHistoryEntry } from "@/types/orders.ts";
 import { formatPrice } from "@/lib/format-price.ts";
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { Pagination } from "@/app/admin/Pagination.tsx";
+
 export type OrdersTableProps = {
   orders: OrderHistoryEntry[];
 };
 
 export function OrdersTable(props: OrdersTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [sortOption, setSortOption] = useState("date-desc");
   const [searchOrders, setSearchOrders] = useState("");
@@ -16,6 +21,7 @@ export function OrdersTable(props: OrdersTableProps) {
   });
   const resetFilters = () => {
     setSearchOrders("");
+    setCurrentPage(1);
   };
 
   const sortedOrders = [...filteredOrders].sort((a, b) => {
@@ -35,7 +41,12 @@ export function OrdersTable(props: OrdersTableProps) {
     }
     return 0;
   });
-
+  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedOrders = sortedOrders.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -62,7 +73,10 @@ export function OrdersTable(props: OrdersTableProps) {
               placeholder="Search orders..."
               aria-label="Search orders"
               value={searchOrders}
-              onChange={(event) => setSearchOrders(event.target.value)}
+              onChange={(event) => {
+                setSearchOrders(event.target.value);
+                setCurrentPage(1);
+              }}
             ></input>
           )}
           {searchOrders && (
@@ -88,7 +102,10 @@ export function OrdersTable(props: OrdersTableProps) {
             name="sort-by"
             value={sortOption}
             className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] sm:w-auto"
-            onChange={(event) => setSortOption(event.target.value)}
+            onChange={(event) => {
+              setSortOption(event.target.value);
+              setCurrentPage(1);
+            }}
           >
             <option value="total-desc">Highest total</option>
             <option value="total-asc">Lowest total</option>
@@ -133,7 +150,7 @@ export function OrdersTable(props: OrdersTableProps) {
             </tr>
           </thead>
           <tbody>
-            {sortedOrders.map((order) => (
+            {paginatedOrders.map((order) => (
               <tr
                 key={order.orderId}
                 className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
@@ -177,6 +194,12 @@ export function OrdersTable(props: OrdersTableProps) {
           </tbody>
         </table>
       </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        ariaLabel={"Orders pagination"}
+      />
     </>
   );
 }

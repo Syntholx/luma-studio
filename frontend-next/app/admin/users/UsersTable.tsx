@@ -2,6 +2,7 @@
 import { Account } from "@/types/account.ts";
 import { useState } from "react";
 import { Search, ArrowUp, ArrowDown } from "lucide-react";
+import { Pagination } from "@/app/admin/Pagination.tsx";
 
 export type UsersTableProps = {
   users: Account[];
@@ -12,9 +13,11 @@ export function UsersTable(props: UsersTableProps) {
   const [sortOption, setSortOption] = useState("email-asc");
   const [searchUsers, setSearchUsers] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
   const resetFilter = () => {
     setSearchUsers("");
     setRoleFilter("All");
+    setCurrentPage(1);
   };
 
   const hasActiveFilters = searchUsers !== "" || roleFilter !== "All";
@@ -40,6 +43,14 @@ export function UsersTable(props: UsersTableProps) {
     }
     return 0;
   });
+
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(sortedUsers.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedUsers = sortedUsers.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -48,8 +59,10 @@ export function UsersTable(props: UsersTableProps) {
           aria-expanded={searchOpen}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#765341] px-4 text-sm font-semibold text-white hover:bg-[#5f4234]"
           onClick={() => {
-            resetFilter();
             setSearchOpen((open) => !open);
+            if (searchOpen) {
+              resetFilter();
+            }
           }}
         >
           <Search size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -63,7 +76,10 @@ export function UsersTable(props: UsersTableProps) {
             placeholder="Search users..."
             aria-label="Search users"
             value={searchUsers}
-            onChange={(event) => setSearchUsers(event.target.value)}
+            onChange={(event) => {
+              setSearchUsers(event.target.value);
+              setCurrentPage(1);
+            }}
           ></input>
         )}
         {searchOpen && (
@@ -79,7 +95,10 @@ export function UsersTable(props: UsersTableProps) {
               id="sort-roles"
               value={roleFilter}
               className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] sm:w-auto"
-              onChange={(event) => setRoleFilter(event.target.value)}
+              onChange={(event) => {
+                setRoleFilter(event.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Roles</option>
               <option value="Customer">Customer</option>
@@ -99,7 +118,10 @@ export function UsersTable(props: UsersTableProps) {
             id="email-sort"
             name="email-sort"
             value={sortOption}
-            onChange={(event) => setSortOption(event.target.value)}
+            onChange={(event) => {
+              setSortOption(event.target.value);
+              setCurrentPage(1);
+            }}
           >
             <option value="email-asc">Email A-Z</option>
             <option value="email-desc">Email Z-A</option>
@@ -157,7 +179,7 @@ export function UsersTable(props: UsersTableProps) {
             </tr>
           </thead>
           <tbody>
-            {sortedUsers.map((user) => (
+            {paginatedUsers.map((user) => (
               <tr
                 key={user.id}
                 className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
@@ -182,6 +204,12 @@ export function UsersTable(props: UsersTableProps) {
           </tbody>
         </table>
       </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        ariaLabel={"Users pagination"}
+      />
     </>
   );
 }
