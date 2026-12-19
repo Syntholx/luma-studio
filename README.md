@@ -18,22 +18,20 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 ## Product roadmap
 
-**Live baseline — [v1.0.0](https://github.com/Syntholx/luma-studio/tree/v1.0.0).** The demo includes customer accounts, saved addresses, printable order history and a read-only admin panel with email search.
+**Live release — [v1.1.0](https://github.com/Syntholx/luma-studio/releases/tag/v1.1.0), 19 December 2026.** The public demo includes all six changes below. The [previous release](https://github.com/Syntholx/luma-studio/tree/v1.0.0) introduced the baseline for customer accounts, saved addresses, printable order history and the read-only admin panel.
 
-**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** The admin search, filters, sorting and pagination are on `main` and await release. Checkmarks show which features have merged into `main`.
-
-- [x] [Filter users by role and email](https://github.com/Syntholx/luma-studio/issues/69) ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)). **Awaiting release in v1.1.0.**
-- [x] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10) ([merged in PR #68](https://github.com/Syntholx/luma-studio/pull/68)). **Awaiting release in v1.1.0.**
-- [x] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11) ([merged in PR #70](https://github.com/Syntholx/luma-studio/pull/70)). **Awaiting release in v1.1.0.**
-- [x] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12) ([PR #72](https://github.com/Syntholx/luma-studio/pull/72)). **Awaiting release in v1.1.0.**
-- [x] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13) ([PR #73](https://github.com/Syntholx/luma-studio/pull/73)). **Awaiting release in v1.1.0.**
-- [ ] [Separate demo mode from store logic and migrate demo-prefixed names](https://github.com/Syntholx/luma-studio/issues/71). Final task before releasing v1.1.0.
+- [x] [Filter users by role and email](https://github.com/Syntholx/luma-studio/issues/69) ([PR #9](https://github.com/Syntholx/luma-studio/pull/9)).
+- [x] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10) ([PR #68](https://github.com/Syntholx/luma-studio/pull/68)).
+- [x] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11) ([PR #70](https://github.com/Syntholx/luma-studio/pull/70)).
+- [x] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12) ([PR #72](https://github.com/Syntholx/luma-studio/pull/72)).
+- [x] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13) ([PR #73](https://github.com/Syntholx/luma-studio/pull/73)).
+- [x] [Separate demo mode from store logic, migrate SQLite tables and introduce annual order numbers](https://github.com/Syntholx/luma-studio/issues/71) ([PR #74](https://github.com/Syntholx/luma-studio/pull/74)).
 
 In v1.1.0, customers see an annual order number such as `2026-000001` at checkout, in their history and on printouts. Administrators can search for the full number or part of it. Older `DEMO-` numbers still work while the orders remain active. See the [numbering rules](docs/ORDERS_API.md#order-numbers).
 
 | Target | Planned features |
 | --- | --- |
-| v1.2.0 | Order details for customers and administrators |
+| [v1.2.0](https://github.com/Syntholx/luma-studio/milestone/2) | Order details for customers and administrators |
 | v1.3.0 | Persistent orders, fulfilment status and demo tracking |
 | v1.4.0 | Customer profiles, multiple addresses and account security |
 | v1.5.0 | Wishlists, product discovery and image galleries |
@@ -43,7 +41,7 @@ In v1.1.0, customers see an annual order number such as `2026-000001` at checkou
 | v1.9.0 | Sales charts and admin analytics |
 | v2.0.0 | Performance, accessibility, SEO and English, Dutch and Polish storefronts |
 
-Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for development progress. We merge completed features into `main` and mark them `awaiting release`. Each milestone gets a combined changelog, a Git tag and a GitHub Release before deployment. We apply `deployed` after verifying the live demo. Urgent fixes can ship separately as patches.
+Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for development progress. We merge completed features into `main` and mark them `awaiting release`. Each milestone gets a changelog, a Git tag and a GitHub Release for the deployed commit. We apply `deployed` after verifying the live demo. Urgent fixes can ship separately as patches.
 
 ## Architecture and current status
 
