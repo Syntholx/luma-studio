@@ -11,17 +11,12 @@ import { freeDeliveryThreshold } from "../lib/delivery";
 import { getDeliveryPrice } from "../lib/delivery";
 import { ProductImage } from "./ProductImage";
 import type { OrderRequest } from "../types/orders";
-import { createOrder } from "../services/orders";
-import { OrderEmailValidationError } from "../services/orders";
-
-type OrderConfirmation = {
-  totalQuantity: number;
-  totalPrice: number;
-  deliveryName: string;
-  deliveryPrice: number;
-  grandTotal: number;
-  pickupPoint: string | null;
-};
+import {
+  CheckoutUnavailableError,
+  createOrder,
+  OrderEmailValidationError,
+} from "../services/orders";
+import type { OrderConfirmation } from "../types/orders";
 
 export function CheckoutPage(props: {
   items: CartItem[];
@@ -114,6 +109,10 @@ export function CheckoutPage(props: {
         setEmailError(error.message);
         return;
       }
+      if (error instanceof CheckoutUnavailableError) {
+        setFormError(error.message);
+        return;
+      }
       setFormError("Could not submit your order. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -132,8 +131,11 @@ export function CheckoutPage(props: {
           ref={confirmationHeadingRef}
           tabIndex={-1}
         >
-          Demo order confirmed
+          Order confirmed
         </h1>
+        <p className="mt-[16px] text-[#6b6259]">
+          Order number: {orderConfirmation.orderNumber}
+        </p>
         <p className="mt-[16px] text-[#6b6259]">
           This is a simulation. No real order was placed or payment taken.
         </p>
@@ -219,9 +221,9 @@ export function CheckoutPage(props: {
 
   return (
     <section className="py-[48px]">
-      <h1 className="text-[36px] font-[600]">Demo order</h1>
+      <h1 className="text-[36px] font-[600]">Checkout</h1>
       <p className="mt-[16px] text-[#6b6259]">
-        This is a demo. Please use fictional details.
+        Please use fictional details.
       </p>
       <form
         onSubmit={handleSubmit}
@@ -304,7 +306,7 @@ export function CheckoutPage(props: {
               disabled={pendingAttempt !== null}
             ></input>
             <p className="text-[14px] text-[#6b6259]">
-              Enter a fictional code, e.g. DEMO01.
+              Enter a fictional code, e.g. ABC123.
             </p>
           </div>
         )}
@@ -325,7 +327,7 @@ export function CheckoutPage(props: {
             ? "Submitting order…"
             : pendingAttempt !== null
               ? "Try submitting again"
-              : "Place demo order"}
+              : "Place order"}
         </button>
         <p role="alert">{formError}</p>
       </form>

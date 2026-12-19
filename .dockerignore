@@ -24,3 +24,7 @@ coverage
 **/.next
 **/generated
 **/*.tsbuildinfo
+
+# Local artwork pending the NOI rebrand
+frontend-next/public/images/logo.png
+frontend-next/public/images/noi-jewellery.png

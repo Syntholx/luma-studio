@@ -1,7 +1,11 @@
-import type { OrderHistoryEntry, OrderLine, OrderRequest } from "../types/orders";
+import type {
+  OrderHistoryEntry,
+  OrderLine,
+  OrderRequest,
+} from "../types/orders";
 import type { OrderConfirmation } from "../types/orders";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -68,7 +72,9 @@ export function isOrderConfirmation(
     Array.isArray(value.items) &&
     value.items.length >= 1 &&
     value.items.length <= 20 &&
-    value.items.every(isOrderLine)
+    value.items.every(isOrderLine) &&
+    typeof value.orderNumber === "string" &&
+    value.orderNumber.trim().length > 0
   );
 }
 
@@ -107,8 +113,13 @@ export async function createOrder(
       }
     }
   }
+  if (orderResponse.status === 503) {
+    throw new CheckoutUnavailableError("Checkout is currently unavailable");
+  }
   throw new Error("Could not place your order");
 }
+
+export class CheckoutUnavailableError extends Error {}
 
 export class OrderEmailValidationError extends Error {}
 
@@ -130,7 +141,9 @@ export function isOrderHistoryEntry(
     value.items.length >= 1 &&
     value.items.length <= 20 &&
     Number.isFinite(Date.parse(value.createdAt)) &&
-    value.items.every(isOrderLine)
+    value.items.every(isOrderLine) &&
+    typeof value.orderNumber === "string" &&
+    value.orderNumber.trim().length > 0
   );
 }
 export async function getOrderHistory(): Promise<OrderHistoryEntry[]> {

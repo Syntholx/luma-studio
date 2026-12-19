@@ -35,11 +35,13 @@ export type OrderConfirmation = {
   totalPrice: number;
   deliveryPrice: number;
   grandTotal: number;
+  orderNumber: string;
 };
 export type OrderHistoryEntry = {
   orderId: string;
   createdAt: string;
   currency: string;
   grandTotal: number;
+  orderNumber: string;
   items: OrderLine[];
-}
+};

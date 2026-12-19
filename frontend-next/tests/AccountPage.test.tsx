@@ -50,7 +50,8 @@ test("shows the order number and purchased item name", async () => {
     {
       currency: "EUR",
       createdAt: "2026-11-17T19:00:00Z",
-      orderId: "DEMO-001-test",
+      orderId: "internal-id-001",
+      orderNumber: "2026-000001",
       grandTotal: 283.5,
       items: [
         {
@@ -70,7 +71,7 @@ test("shows the order number and purchased item name", async () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     "Loading order history...",
   );
-  expect(await screen.findByText("DEMO-001-test")).toBeInTheDocument();
+  expect(await screen.findByText("2026-000001")).toBeInTheDocument();
   expect(screen.getByText("Aura Bracelet")).toBeInTheDocument();
 });
 test("shows an alert when order history fails to load", async () => {
@@ -209,7 +210,8 @@ test("click Print order button and we have see option for print", async () => {
     {
       currency: "EUR",
       createdAt: "2026-11-17T19:00:00Z",
-      orderId: "DEMO-001-test",
+      orderId: "internal-id-001",
+      orderNumber: "2026-000001",
       grandTotal: 283.5,
       items: [
         {
@@ -226,7 +228,8 @@ test("click Print order button and we have see option for print", async () => {
     {
       currency: "EUR",
       createdAt: "2026-11-17T19:00:00Z",
-      orderId: "DEMO-002-test",
+      orderId: "internal-id-002",
+      orderNumber: "2026-000002",
       grandTotal: 283.5,
       items: [
         {
@@ -245,12 +248,12 @@ test("click Print order button and we have see option for print", async () => {
 
   render(<AccountOrders />);
   const user = userEvent.setup();
-  const Demo2 = await screen.findByRole("heading", {
-    name: "DEMO-002-test",
+  const secondHeading = await screen.findByRole("heading", {
+    name: "2026-000002",
   });
-  const Demo1 = await screen.findByRole("heading", { name: "DEMO-001-test" });
-  const card2 = Demo2.closest("article");
-  const card1 = Demo1.closest("article");
+  const firstHeading = await screen.findByRole("heading", { name: "2026-000001" });
+  const card2 = secondHeading.closest("article");
+  const card1 = firstHeading.closest("article");
   if (!card2) throw new Error("Order card not found");
   if (!card1) throw new Error("Order card not found");
   const printSpy = vi.spyOn(window, "print").mockImplementation(() => {

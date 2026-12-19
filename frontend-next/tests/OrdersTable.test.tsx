@@ -6,7 +6,8 @@ import userEvent from "@testing-library/user-event";
 
 const ordersToSort: OrderHistoryEntry[] = [
   {
-    orderId: "DEMO-001",
+    orderId: "internal-id-001",
+    orderNumber: "2026-000001",
     createdAt: "2026-12-15T12:00:00Z",
     currency: "EUR",
     grandTotal: 189,
@@ -24,7 +25,8 @@ const ordersToSort: OrderHistoryEntry[] = [
     ],
   },
   {
-    orderId: "DEMO-002",
+    orderId: "internal-id-002",
+    orderNumber: "2026-000002",
     createdAt: "2026-12-16T12:00:00Z",
     currency: "EUR",
     grandTotal: 94.5,
@@ -41,7 +43,8 @@ const ordersToSort: OrderHistoryEntry[] = [
     ],
   },
   {
-    orderId: "DEMO-103",
+    orderId: "internal-id-103",
+    orderNumber: "2026-000103",
     createdAt: "2026-12-17T12:00:00Z",
     currency: "EUR",
     grandTotal: 244,
@@ -61,7 +64,8 @@ const ordersToSort: OrderHistoryEntry[] = [
 
 const orders: OrderHistoryEntry[] = [
   {
-    orderId: "DEMO-001-test",
+    orderId: "internal-id-001",
+    orderNumber: "2026-000001",
     createdAt: "2026-12-13T12:00:00Z",
     currency: "EUR",
     grandTotal: 283.5,
@@ -78,7 +82,8 @@ const orders: OrderHistoryEntry[] = [
     ],
   },
   {
-    orderId: "DEMO-002-test",
+    orderId: "internal-id-002",
+    orderNumber: "DEMO-002-test",
     createdAt: "2026-12-13T12:00:00Z",
     currency: "EUR",
     grandTotal: 244,
@@ -97,7 +102,8 @@ const orders: OrderHistoryEntry[] = [
 ];
 const ordersForPagination = Array.from({ length: 11 }, (_, index) => ({
   ...ordersToSort[0],
-  orderId: `ORDER-${index + 1}`,
+  orderId: `internal-id-${index + 1}`,
+  orderNumber: `2026-${String(index + 1).padStart(6, "0")}`,
 }));
 test("shows an empty state when there are no active orders", () => {
   const orders: OrderHistoryEntry[] = [];
@@ -109,7 +115,8 @@ test("shows an empty state when there are no active orders", () => {
 test("displays the total quantity of items in an order", () => {
   const orders: OrderHistoryEntry[] = [
     {
-      orderId: "DEMO-001-test",
+      orderId: "internal-id-001",
+      orderNumber: "2026-000001",
       createdAt: "2026-12-13T12:00:00Z",
       currency: "EUR",
       grandTotal: 527.5,
@@ -136,12 +143,13 @@ test("displays the total quantity of items in an order", () => {
     },
   ];
   render(<OrdersTable orders={orders} />);
-  expect(screen.getByText("DEMO-001-test")).toBeInTheDocument();
+  expect(screen.getByText("2026-000001")).toBeInTheDocument();
+  expect(screen.queryByText("internal-id-001")).not.toBeInTheDocument();
   expect(screen.getByText("5")).toBeInTheDocument();
   expect(screen.getByText("€527.50")).toBeInTheDocument();
   expect(screen.queryByText("No active orders found")).not.toBeInTheDocument();
 });
-test("display order when put in id for search", async () => {
+test("finds a legacy order number regardless of letter case", async () => {
   render(<OrdersTable orders={orders} />);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
@@ -151,7 +159,7 @@ test("display order when put in id for search", async () => {
   });
   await user.type(searchOrders, "demo-002");
   expect(screen.getByText("Orders found: 1")).toBeInTheDocument();
-  expect(screen.queryByText("DEMO-001-test")).not.toBeInTheDocument();
+  expect(screen.queryByText("2026-000001")).not.toBeInTheDocument();
   expect(screen.getByText("DEMO-002-test")).toBeInTheDocument();
 });
 
@@ -167,7 +175,7 @@ test("shows an empty search result when no orders match", async () => {
   expect(screen.getByText("Orders found: 0")).toBeInTheDocument();
   expect(screen.getByText("No matching orders found")).toBeInTheDocument();
   expect(screen.queryByText("No active orders found")).not.toBeInTheDocument();
-  expect(screen.queryByText("DEMO-001-test")).not.toBeInTheDocument();
+  expect(screen.queryByText("2026-000001")).not.toBeInTheDocument();
   expect(screen.queryByText("DEMO-002-test")).not.toBeInTheDocument();
 });
 test("clears the search and restores all orders", async () => {
@@ -180,13 +188,13 @@ test("clears the search and restores all orders", async () => {
   });
   await user.type(searchOrders, "demo-002");
   expect(screen.getByText("DEMO-002-test")).toBeInTheDocument();
-  expect(screen.queryByText("DEMO-001-test")).not.toBeInTheDocument();
+  expect(screen.queryByText("2026-000001")).not.toBeInTheDocument();
   const clearButton = screen.getByRole("button", { name: "Clear" });
   await user.click(clearButton);
   expect(searchOrders).toHaveValue("");
   expect(searchOrders).toBeInTheDocument();
   expect(screen.queryByText(/Orders found:/)).not.toBeInTheDocument();
-  expect(screen.getByText("DEMO-001-test")).toBeInTheDocument();
+  expect(screen.getByText("2026-000001")).toBeInTheDocument();
   expect(screen.getByText("DEMO-002-test")).toBeInTheDocument();
 });
 
@@ -200,12 +208,12 @@ test("closes the search and resets the filter", async () => {
   });
   await user.type(searchOrders, "demo-002");
   expect(screen.getByText("DEMO-002-test")).toBeInTheDocument();
-  expect(screen.queryByText("DEMO-001-test")).not.toBeInTheDocument();
+  expect(screen.queryByText("2026-000001")).not.toBeInTheDocument();
   const closeButton = screen.getByRole("button", { name: "Close" });
   await user.click(closeButton);
   expect(searchOrders).not.toBeInTheDocument();
   expect(screen.queryByText(/Orders found:/)).not.toBeInTheDocument();
-  expect(screen.getByText("DEMO-001-test")).toBeInTheDocument();
+  expect(screen.getByText("2026-000001")).toBeInTheDocument();
   expect(screen.getByText("DEMO-002-test")).toBeInTheDocument();
   await user.click(searchButton);
 
@@ -216,9 +224,9 @@ test("closes the search and resets the filter", async () => {
 test("displays newest orders first by default", () => {
   render(<OrdersTable orders={ordersToSort} />);
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-103");
-  expect(rows[2]).toHaveTextContent("DEMO-002");
-  expect(rows[3]).toHaveTextContent("DEMO-001");
+  expect(rows[1]).toHaveTextContent("2026-000103");
+  expect(rows[2]).toHaveTextContent("2026-000002");
+  expect(rows[3]).toHaveTextContent("2026-000001");
 });
 
 test("displays oldest orders first", async () => {
@@ -229,9 +237,9 @@ test("displays oldest orders first", async () => {
     "Oldest first",
   );
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-001");
-  expect(rows[2]).toHaveTextContent("DEMO-002");
-  expect(rows[3]).toHaveTextContent("DEMO-103");
+  expect(rows[1]).toHaveTextContent("2026-000001");
+  expect(rows[2]).toHaveTextContent("2026-000002");
+  expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("displays highest total first", async () => {
   render(<OrdersTable orders={ordersToSort} />);
@@ -241,9 +249,9 @@ test("displays highest total first", async () => {
     "Highest total",
   );
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-103");
-  expect(rows[2]).toHaveTextContent("DEMO-001");
-  expect(rows[3]).toHaveTextContent("DEMO-002");
+  expect(rows[1]).toHaveTextContent("2026-000103");
+  expect(rows[2]).toHaveTextContent("2026-000001");
+  expect(rows[3]).toHaveTextContent("2026-000002");
 });
 
 test("displays lowest total first", async () => {
@@ -254,9 +262,9 @@ test("displays lowest total first", async () => {
     "Lowest total",
   );
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-002");
-  expect(rows[2]).toHaveTextContent("DEMO-001");
-  expect(rows[3]).toHaveTextContent("DEMO-103");
+  expect(rows[1]).toHaveTextContent("2026-000002");
+  expect(rows[2]).toHaveTextContent("2026-000001");
+  expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("keeps the search query when sorting filtered orders", async () => {
   render(<OrdersTable orders={ordersToSort} />);
@@ -267,24 +275,24 @@ test("keeps the search query when sorting filtered orders", async () => {
   const searchOrders = await screen.findByRole("searchbox", {
     name: "Search orders",
   });
-  await user.type(searchOrders, "demo-00");
-  expect(screen.getByText("DEMO-002")).toBeInTheDocument();
-  expect(screen.getByText("DEMO-001")).toBeInTheDocument();
-  expect(screen.queryByText("DEMO-103")).not.toBeInTheDocument();
+  await user.type(searchOrders, "2026-0000");
+  expect(screen.getByText("2026-000002")).toBeInTheDocument();
+  expect(screen.getByText("2026-000001")).toBeInTheDocument();
+  expect(screen.queryByText("2026-000103")).not.toBeInTheDocument();
   expect(screen.getByText("Orders found: 2")).toBeInTheDocument();
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-002");
-  expect(rows[2]).toHaveTextContent("DEMO-001");
+  expect(rows[1]).toHaveTextContent("2026-000002");
+  expect(rows[2]).toHaveTextContent("2026-000001");
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Sort by" }),
     "Highest total",
   );
-  expect(searchOrders).toHaveValue("demo-00");
-  expect(screen.queryByText("DEMO-103")).not.toBeInTheDocument();
+  expect(searchOrders).toHaveValue("2026-0000");
+  expect(screen.queryByText("2026-000103")).not.toBeInTheDocument();
   expect(screen.getByText("Orders found: 2")).toBeInTheDocument();
   const newRows = screen.getAllByRole("row");
-  expect(newRows[1]).toHaveTextContent("DEMO-001");
-  expect(newRows[2]).toHaveTextContent("DEMO-002");
+  expect(newRows[1]).toHaveTextContent("2026-000001");
+  expect(newRows[2]).toHaveTextContent("2026-000002");
 });
 
 test("preserves the original order when totals are equal", async () => {
@@ -300,9 +308,9 @@ test("preserves the original order when totals are equal", async () => {
     "Highest total",
   );
   const rows = screen.getAllByRole("row");
-  expect(rows[1]).toHaveTextContent("DEMO-002");
-  expect(rows[2]).toHaveTextContent("DEMO-001");
-  expect(rows[3]).toHaveTextContent("DEMO-103");
+  expect(rows[1]).toHaveTextContent("2026-000002");
+  expect(rows[2]).toHaveTextContent("2026-000001");
+  expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("pagination orders in admin panel", async () => {
   render(<OrdersTable orders={ordersForPagination} />);
@@ -316,13 +324,13 @@ test("pagination orders in admin panel", async () => {
   const newRows = screen.getAllByRole("row");
   expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   expect(newRows).toHaveLength(2);
-  expect(screen.getByText("ORDER-11")).toBeInTheDocument();
+  expect(screen.getByText("2026-000011")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled();
   await user.click(screen.getByRole("button", { name: "Previous" }));
   expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
   const firstPageRows = screen.getAllByRole("row");
-  expect(screen.queryByText("ORDER-11")).not.toBeInTheDocument();
+  expect(screen.queryByText("2026-000011")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   expect(firstPageRows).toHaveLength(11);
@@ -339,11 +347,11 @@ test("resets pagination when searching for an order", async () => {
   const searchOrders = await screen.findByRole("searchbox", {
     name: "Search orders",
   });
-  await user.type(searchOrders, "ORDER-2");
+  await user.type(searchOrders, "2026-000002");
   const newRows = screen.getAllByRole("row");
   expect(newRows).toHaveLength(2);
-  expect(screen.getByText("ORDER-2")).toBeInTheDocument();
-  expect(screen.queryByText("ORDER-11")).not.toBeInTheDocument();
+  expect(screen.getByText("2026-000002")).toBeInTheDocument();
+  expect(screen.queryByText("2026-000011")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("navigation", { name: "Orders pagination" }),
   ).not.toBeInTheDocument();
@@ -374,7 +382,7 @@ test("resets pagination when clearing the order search", async () => {
   const searchOrders = await screen.findByRole("searchbox", {
     name: "Search orders",
   });
-  await user.type(searchOrders, "ORDER-");
+  await user.type(searchOrders, "2026-");
   await user.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Clear" }));
@@ -391,7 +399,7 @@ test("resets pagination when closing the order search", async () => {
   const searchOrders = await screen.findByRole("searchbox", {
     name: "Search orders",
   });
-  await user.type(searchOrders, "ORDER-");
+  await user.type(searchOrders, "2026-");
   await user.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Close" }));

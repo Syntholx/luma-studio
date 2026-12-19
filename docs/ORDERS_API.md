@@ -1,10 +1,10 @@
-# Demo Orders API — v1
+# Orders API — v1
 
-The storefront submits demo orders to the API. Committing or pushing changes does not deploy them to the VPS.
+The Next.js checkout endpoint accepts simulated orders only.
 
 ## Scope and retention
 
-Demo orders do not trigger payments, stock reservations, email, invoicing or real shipping. Do not enter real personal data. Order emails must use a fictional domain ending in `.test`, `.invalid` or `.example`, such as `demo@example.test`.
+Demo orders do not trigger payments, stock reservations, email, invoicing or real shipping. Do not enter real personal data. Order emails must use a fictional domain ending in `.test`, `.invalid` or `.example`, such as `user@example.test`.
 
 SQLite stores the confirmation, a fingerprint of the normalized request, the idempotency key, the expiry time and an optional account ID. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
 
@@ -14,20 +14,20 @@ Orders expire after 24 hours. Expired records are removed at startup, before a w
 
 `GET /api/account/orders` uses the session cookie. A valid session receives a JSON array
 of its unexpired orders, newest first. An account with no matching orders receives an empty array.
-Each entry contains `orderId`, `createdAt`, `currency`, `grandTotal` and the original `items` array
+Each entry contains `orderId`, `orderNumber`, `createdAt`, `currency`, `grandTotal` and the original `items` array
 with the same fields as the confirmation below. Missing or invalid sessions receive 401.
 The response uses `Cache-Control: no-store`. With accounts disabled the route returns 404.
 
 ## Request
 
-`POST /api/orders` with `Content-Type: application/json`. Kestrel limits the body to 16 KiB. Send a random hyphenated UUID in the `Idempotency-Key` header, for example one generated with `crypto.randomUUID()`.
+`POST /api/orders` with `Content-Type: application/json`. The request reader limits the body to 16 KiB. Send a random hyphenated UUID in the `Idempotency-Key` header, for example one generated with `crypto.randomUUID()`.
 
 ```json
 {
-  "customerName": "Demo",
-  "email": "demo@example.test",
+  "customerName": "Alex",
+  "email": "user@example.test",
   "deliveryMethodId": "pickup",
-  "pickupPoint": "DEMO01",
+  "pickupPoint": "ABC123",
   "items": [{ "variantId": 202, "quantity": 1 }]
 }
 ```
@@ -39,7 +39,7 @@ The response uses `Cache-Control: no-store`. With accounts disabled the route re
 - `items`: 1–20 distinct variants. Each `variantId` is a positive integer and each `quantity` is an integer from 1 to 10. Combine duplicate variants before submitting.
 - Do not send prices, product names, product IDs, totals or an account ID. Extra fields are ignored. The API resolves products from variant IDs, sorts items by variant ID and calculates prices itself.
 
-Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the product subtotal is **at least EUR 200**. Line prices use the selected variant price. The server uses decimal arithmetic and returns JSON numbers; the frontend formats them as currency.
+Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the product subtotal is **at least EUR 200**. Line prices use the selected variant price. The server returns JSON numbers; the frontend formats them as currency.
 
 ## Success
 
@@ -47,7 +47,8 @@ A new order returns `201 application/json`. A replay returns `200 application/js
 
 ```json
 {
-  "orderId": "DEMO-00000000000000000000000000000000",
+  "orderId": "31bdcd4b-1e4b-46c5-9d8b-1baaa1c61f40",
+  "orderNumber": "2026-000001",
   "createdAt": "2026-11-16T20:00:00+00:00",
   "expiresAt": "2026-11-17T20:00:00+00:00",
   "isDemo": true,
@@ -66,18 +67,24 @@ A new order returns `201 application/json`. A replay returns `200 application/js
   "deliveryMethodId": "pickup",
   "deliveryName": "Pickup point",
   "deliveryPrice": 9.99,
-  "pickupPoint": "DEMO01",
+  "pickupPoint": "ABC123",
   "grandTotal": 104.49
 }
 ```
 
 The example ID is illustrative. The confirmation reflects prices at creation time, not later catalogue changes.
 
+## Order numbers
+
+New orders use an internal UUID (`orderId`) and a display string (`orderNumber`). Show the display string in checkout, search results, history and printouts. Legacy confirmations without a number fall back to their original `DEMO-` ID, including on replay.
+
+The server increments `OrderCounters.LastNumber` for the UTC year and inserts the order into `Orders` in the same SQLite transaction. The sequence starts at 1 each year, padded to at least six digits. The unique index `IX_Orders_OrderNumber` covers the number in `ResponseJson`. Retries within the retention window reuse the original number. Cleanup removes expired orders and preserves the counters.
+
 ## Account ownership
 
 When accounts are enabled, the server associates a new order with the account identified by a valid session cookie. The submitted email is contact data, not proof of ownership. Without a valid session, or when accounts are disabled, the order is stored as a guest order. Existing orders are not reassigned.
 
-Replays require the same normalized order details and the same owner: the same account, or a guest for an original guest order. An ownership mismatch returns `409 idempotency_conflict` without disclosing the original confirmation. The request and confirmation schemas are unchanged.
+Replays require the same normalized order details and the same owner: the same account, or a guest for an original guest order. An ownership mismatch returns `409 idempotency_conflict` without disclosing the original confirmation.
 
 ## Errors
 
@@ -92,6 +99,7 @@ Application errors use `application/problem+json`. Use the HTTP status and `code
 | 409 | `idempotency_conflict` | Key already used with different details or a different owner |
 | 429 | `rate_limited` | Too many attempts; `Retry-After` gives the wait in seconds |
 | 500 | `server_error` | Unconfirmed outcome; retry with the same key |
+| 503 | `checkout_unavailable` | Checkout is disabled. Keep the cart intact. |
 
 An oversized request may return 413 and an unsupported content type may return 415. Proxies and network failures may return a different format or no response, so the UI needs a generic fallback.
 
@@ -108,10 +116,12 @@ An idempotency key is not a login credential or an authorization mechanism. Do n
 
 ## Limits and configuration
 
+Only the exact string `false` disables demo mode. When `DEMO_MODE=false`, the order handler returns `503 checkout_unavailable` before allocating a number or saving an order. An unset variable defaults to simulated checkout. No setting enables live sales.
+
 The API allows five POST attempts per minute per IP, using a fixed window with no queue. Retries and invalid POSTs count; catalogue GETs do not. The limit is per instance and resets on restart. Users behind the same NAT may share a limit. The API does not log order request bodies.
 
-The local database defaults to `frontend-next/data/orders.db` when running the API project. Override it with `Orders__DatabasePath`. Compose mounts the persistent `order-data` volume at `/var/lib/luma-orders` (UID 1654). Keep the volume across releases to preserve orders and replay records.
+The local database defaults to `frontend-next/data/orders.db` when running Next.js from `frontend-next/`. Override it with `Orders__DatabasePath`. Compose mounts the persistent `order-data` volume at `/var/lib/luma-orders` (UID 1654). Keep the volume across releases to preserve orders, counters and replay records.
 
-The API trusts `X-Forwarded-For` only from the configured `Orders__KnownProxy` (the Compose web service at `172.30.22.2`). The web service trusts the existing edge gateway at `172.30.20.2`. Do not trust arbitrary forwarding headers or private networks. If you add Cloudflare proxying, verify trusted ranges separately; do not accept arbitrary `CF-Connecting-IP` headers.
+With `LUMA_BEHIND_PROXY=true`, the API reads `X-Luma-Client-IP` for rate limiting. Caddy overwrites this header on the private network. Keep the app accessible only through the trusted proxy.
 
 The Luma backend uses `172.30.22.0/24`. Check for conflicts before changing the subnet and recreate only the affected Luma network and services. Leave TSM networks and databases alone. See the [deployment notes](../deploy/README.md).
