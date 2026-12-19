@@ -36,15 +36,15 @@ export async function current(req: Request) {
 export async function currentFromToken(token: string | undefined) {
   if (!token || !/^[a-f0-9]{64}$/i.test(token)) return null;
   const key = hash(token);
-  const session = await prisma.demoSessions.findUnique({
+  const session = await prisma.sessions.findUnique({
     where: { TokenHash: key },
     select: {
       ExpiresAt: true,
-      DemoAccounts: { select: { Id: true, Email: true, IsAdmin: true } },
+      Accounts: { select: { Id: true, Email: true, IsAdmin: true } },
     },
   });
   return session && session.ExpiresAt > BigInt(Date.now())
-    ? session.DemoAccounts
+    ? session.Accounts
     : null;
 }
 function readToken(req: Request) {
@@ -92,16 +92,16 @@ function insertSession(req: Request, id: string) {
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 8 * 3600000);
   accountDb
-    .prepare("DELETE FROM DemoSessions WHERE ExpiresAt <= ? OR TokenHash = ?")
+    .prepare("DELETE FROM Sessions WHERE ExpiresAt <= ? OR TokenHash = ?")
     .run(Date.now(), sessionHash(req));
   accountDb
     .prepare(
-      "DELETE FROM DemoSessions WHERE AccountId=? AND TokenHash NOT IN (SELECT TokenHash FROM DemoSessions WHERE AccountId=? ORDER BY ExpiresAt DESC,rowid DESC LIMIT 4)",
+      "DELETE FROM Sessions WHERE AccountId=? AND TokenHash NOT IN (SELECT TokenHash FROM Sessions WHERE AccountId=? ORDER BY ExpiresAt DESC,rowid DESC LIMIT 4)",
     )
     .run(id, id);
   accountDb
     .prepare(
-      "INSERT INTO DemoSessions(TokenHash,AccountId,ExpiresAt) VALUES (?,?,?)",
+      "INSERT INTO Sessions(TokenHash,AccountId,ExpiresAt) VALUES (?,?,?)",
     )
     .run(hash(token), id, expires.getTime());
   return { token, expires };
@@ -129,33 +129,31 @@ export async function register(req: Request) {
   const { email, password } = await credentials(req);
   const errors: Record<string, string[]> = {};
   if (!email)
-    errors.email = ["Use a fictional email address, e.g. demo@example.test."];
+    errors.email = ["Use a fictional email address, e.g. user@example.test."];
   if (!password.trim())
-    errors.password = ["Use a unique demo password of 12–128 characters."];
+    errors.password = ["Use a unique password of 12–128 characters."];
   if (Object.keys(errors).length)
     return problem(400, "validation_failed", "Invalid registration.", errors);
   const id = randomUUID().replaceAll("-", "");
   const stored = await passwordHash(password);
   const result = transaction(accountDb, () => {
-    if (
-      accountDb.prepare("SELECT 1 FROM DemoAccounts WHERE Email=?").get(email)
-    )
+    if (accountDb.prepare("SELECT 1 FROM Accounts WHERE Email=?").get(email))
       return "email_taken";
     if (
       Number(
-        accountDb.prepare("SELECT COUNT(*) AS n FROM DemoAccounts").get()?.n,
+        accountDb.prepare("SELECT COUNT(*) AS n FROM Accounts").get()?.n,
       ) >= 500
     )
       return "account_limit";
     accountDb
-      .prepare("INSERT INTO DemoAccounts(Id,Email,PasswordHash) VALUES (?,?,?)")
+      .prepare("INSERT INTO Accounts(Id,Email,PasswordHash) VALUES (?,?,?)")
       .run(id, email, stored);
     return insertSession(req, id);
   });
   if (result === "email_taken")
-    return problem(409, result, "This demo email is already registered.");
+    return problem(409, result, "This email address is already registered.");
   if (result === "account_limit")
-    return problem(503, result, "The demo account limit has been reached.");
+    return problem(503, result, "The account limit has been reached.");
   const response = NextResponse.json(
     { id, email, isAdmin: false },
     { status: 201 },
@@ -170,7 +168,7 @@ export async function register(req: Request) {
 export async function login(req: Request) {
   const { email, password } = await credentials(req);
   const account = email
-    ? await prisma.demoAccounts.findUnique({ where: { Email: email } })
+    ? await prisma.accounts.findUnique({ where: { Email: email } })
     : null;
   const valid =
     password &&
@@ -205,7 +203,7 @@ export async function logout(req: Request) {
   if (req.headers.get("X-Luma-Action") !== "logout")
     return problem(400, "invalid_request", "Missing logout action header.");
   accountDb
-    .prepare("DELETE FROM DemoSessions WHERE TokenHash=?")
+    .prepare("DELETE FROM Sessions WHERE TokenHash=?")
     .run(sessionHash(req));
   const response = new NextResponse(null, { status: 204 });
   response.cookies.set(cookie, "", { ...settings, expires: new Date(0) });
@@ -215,7 +213,7 @@ export async function logout(req: Request) {
 export async function getAddress(req: Request) {
   const account = await current(req);
   if (!account) return new Response(null, { status: 401 });
-  const address = await prisma.demoAddresses.findUnique({
+  const address = await prisma.addresses.findUnique({
     where: { AccountId: account.Id },
   });
   return address
@@ -242,7 +240,7 @@ export async function saveAddress(req: Request) {
     PostalCode: postalCode.trim(),
     City: city.trim(),
   };
-  await prisma.demoAddresses.upsert({
+  await prisma.addresses.upsert({
     where: { AccountId: account.Id },
     create: { AccountId: account.Id, ...data },
     update: data,

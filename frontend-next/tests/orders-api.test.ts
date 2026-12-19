@@ -17,7 +17,8 @@ const confirmation: OrderConfirmation = {
   pickupPoint: "Demo001",
   createdAt: "2026-11-17T19:00:00Z",
   expiresAt: "2026-11-18T19:00:00Z",
-  orderId: "DEMO-test",
+  orderId: "internal-id-001",
+  orderNumber: "2026-000001",
   deliveryName: "pickup",
   totalQuantity: 3,
   totalPrice: 283.5,
@@ -40,6 +41,13 @@ test("accepts a valid confirmation with free shipping", () => {
   expect(isOrderConfirmation(confirmation)).toBe(true);
 });
 
+test.each([undefined, 123, "   "])(
+  "rejects a confirmation with an invalid order number (%s)",
+  (orderNumber) => {
+    expect(isOrderConfirmation({ ...confirmation, orderNumber })).toBe(false);
+  },
+);
+
 test("rejects a line quantity of zero", () => {
   const confirmation: OrderConfirmation = {
     isDemo: true,
@@ -48,7 +56,8 @@ test("rejects a line quantity of zero", () => {
     pickupPoint: "Demo001",
     createdAt: "2026-11-17T19:00:00Z",
     expiresAt: "2026-11-18T19:00:00Z",
-    orderId: "DEMO-test",
+    orderId: "internal-id-001",
+    orderNumber: "2026-000001",
     deliveryName: "pickup",
     totalQuantity: 3,
     totalPrice: 283.5,
@@ -77,7 +86,8 @@ test("rejects an invalid confirmation date", () => {
     pickupPoint: "Demo001",
     createdAt: "nie-poprawna-data",
     expiresAt: "2026-11-18T19:00:00Z",
-    orderId: "DEMO-test",
+    orderId: "internal-id-001",
+    orderNumber: "2026-000001",
     deliveryName: "pickup",
     totalQuantity: 3,
     totalPrice: 283.5,
@@ -174,7 +184,8 @@ test("rejects HTTP 200 when an order history entry is invalid", async () => {
 test("returns order history with purchased items", async () => {
   const history = [
     {
-      orderId: "DEMO-test",
+      orderId: "internal-id-001",
+      orderNumber: "2026-000001",
       createdAt: "2026-11-17T19:00:00Z",
       currency: "EUR",
       grandTotal: 283.5,

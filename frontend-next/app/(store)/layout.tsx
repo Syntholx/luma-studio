@@ -1,5 +1,6 @@
 import { Storefront } from "@/components/Storefront.tsx";
 import { accountsEnabled } from "@/server/http.ts";
+import { demoMode } from "@/server/config.ts";
 
 export default function StoreLayout({
   children,
@@ -7,6 +8,8 @@ export default function StoreLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Storefront accountsEnabled={accountsEnabled()}>{children}</Storefront>
+    <Storefront demoMode={demoMode} accountsEnabled={accountsEnabled()}>
+      {children}
+    </Storefront>
   );
 }

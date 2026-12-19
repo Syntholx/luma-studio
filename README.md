@@ -10,8 +10,8 @@ A responsive jewellery storefront built with React, TypeScript and Tailwind CSS,
 - See recent public updates on the [What's new page](https://luma.szymon-michalek.dev/changelog).
 - Select a product variant and quantity. Unavailable variants cannot be purchased.
 - Add items to the cart, change quantities and reload the page. The cart is saved in the browser.
-- Place a guest demo order in EUR using fictional details, such as `demo@example.test`. Choose a pickup point (e.g. `DEMO01`) or courier delivery. No real payments or fulfilment take place.
-- [Create a demo account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 24 hours, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
+- Place a guest order in EUR using fictional details, such as `user@example.test`. Choose a pickup point (e.g. `ABC123`) or courier delivery. No real payments or fulfilment take place.
+- [Create an account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 24 hours, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
 - In **My Account**, enter a fictional street address, postal code and city, then select **Save address**. The summary updates each time you save. The address persists after refresh.
 
 The API validates the order and calculates prices and delivery. The checkout clears the cart only after a confirmed success. When a request has an uncertain outcome, retrying in the same checkout view reuses the order data and idempotency key.
@@ -20,16 +20,16 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 **Live baseline — [v1.0.0](https://github.com/Syntholx/luma-studio/tree/v1.0.0).** The demo includes customer accounts, saved addresses, printable order history and a read-only admin panel with email search.
 
-**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** Role filtering, order search and order sorting are on `main` and will reach the demo with the rest of the admin update. Checkmarks show which features have merged into `main`.
+**In progress — [v1.1.0](https://github.com/Syntholx/luma-studio/milestone/1).** The admin search, filters, sorting and pagination are on `main` and await release. Checkmarks show which features have merged into `main`.
 
 - [x] [Filter users by role and email](https://github.com/Syntholx/luma-studio/issues/69) ([merged in PR #9](https://github.com/Syntholx/luma-studio/pull/9)). **Awaiting release in v1.1.0.**
 - [x] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10) ([merged in PR #68](https://github.com/Syntholx/luma-studio/pull/68)). **Awaiting release in v1.1.0.**
 - [x] [Sort orders by date or total](https://github.com/Syntholx/luma-studio/issues/11) ([merged in PR #70](https://github.com/Syntholx/luma-studio/pull/70)). **Awaiting release in v1.1.0.**
-- [ ] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12).
-- [ ] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13).
-- [ ] [Separate demo mode from store logic and migrate demo-prefixed names](https://github.com/Syntholx/luma-studio/issues/71). Finish this task after #12 and #13, before v1.2.0. Keep the public store in demo mode.
+- [x] [Sort users by email](https://github.com/Syntholx/luma-studio/issues/12) ([PR #72](https://github.com/Syntholx/luma-studio/pull/72)). **Awaiting release in v1.1.0.**
+- [x] [Paginate both tables while preserving filters and sorting](https://github.com/Syntholx/luma-studio/issues/13) ([PR #73](https://github.com/Syntholx/luma-studio/pull/73)). **Awaiting release in v1.1.0.**
+- [ ] [Separate demo mode from store logic and migrate demo-prefixed names](https://github.com/Syntholx/luma-studio/issues/71). Final task before releasing v1.1.0.
 
-New orders will keep an internal UUID and display an annual order number such as `2026-000001`. A persistent database counter starts at 1 each year. Allocate the number and save the order in one transaction. Retries reuse the original number, and expired orders never free up numbers. Existing `DEMO-` numbers remain valid in search, history and print.
+In v1.1.0, customers see an annual order number such as `2026-000001` at checkout, in their history and on printouts. Administrators can search for the full number or part of it. Older `DEMO-` numbers still work while the orders remain active. See the [numbering rules](docs/ORDERS_API.md#order-numbers).
 
 | Target | Planned features |
 | --- | --- |
@@ -65,7 +65,7 @@ Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for 
 | `frontend-next/public/` and `assets/source-images/` | Images served by the shop and their source artwork |
 | `docs/` and `deploy/` | API contracts, Docker images, Caddy and production deployment instructions |
 
-For example, the saved address page starts at `frontend-next/app/account/address/page.tsx`. Its component calls `services/account-address.ts`. The request reaches `app/api/account/address/route.ts`, which delegates to `server/accounts.ts`. All three relative paths are inside `frontend-next/`.
+For example, the saved address page starts at `frontend-next/app/(store)/account/address/page.tsx`. Its component calls `services/account-address.ts`. The request reaches `app/api/account/address/route.ts`, which delegates to `server/accounts.ts`. All three relative paths are inside `frontend-next/`.
 
 ## Run locally
 
@@ -79,6 +79,12 @@ npm run dev
 
 Open the localhost URL printed by Next.js. The storefront and API share a port. Set `Accounts__DatabasePath` and `Orders__DatabasePath` in an untracked `.env.local` to reuse existing local databases.
 
+## Store configuration
+
+The public site is a demonstration store. Use fictional data. With `DEMO_MODE` unset or set to `true`, the storefront displays a notice above the navigation and checkout simulates purchases. Set `DEMO_MODE=false` in `frontend-next/.env.local` and restart the server to test unavailable checkout. The banner disappears and order submission returns HTTP 503. Neither setting enables real payments or shipping.
+
+Before starting v1.1.0 against an existing database, follow the [backup and migration steps](deploy/README.md#sqlite-migration-for-v110).
+
 ## Checks and documentation
 
 ```sh
@@ -88,7 +94,7 @@ npm run build
 npm run test:http
 ```
 
-Frontend tests use Vitest and Testing Library. API tests cover catalogue responses, order validation and idempotency, and account sessions with isolated test databases.
+Frontend tests use Vitest and Testing Library. API tests cover catalogue responses, concurrent checkouts, annual counters, retries, legacy confirmations and account sessions with isolated test databases.
 
 - [Catalogue API](docs/API.md)
 - [Order API contract](docs/ORDERS_API.md)

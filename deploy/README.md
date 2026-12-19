@@ -4,4 +4,18 @@ The public gateway sends HTTPS traffic to the Luma Caddy service on port 8080. C
 
 Build both images from the same commit using `docker compose -f deploy/compose.yaml build`. The app image runs the production build and HTTP tests with temporary databases. Keep the existing Compose project name, account feature flag, SQLite paths and named order-data volume. Back up the databases before switching, record the previous image IDs and retain both images for rollback.
 
-Recreate the two Luma services together. Check the home page and assets, a direct account-page refresh, the anonymous account response and guest checkout. Compare database counts before and after the switch. Roll back by restoring the previous Compose configuration and image tags and recreating the two services with the same volume.
+## SQLite migration for v1.1.0
+
+The public store must stay in demo mode. The supplied Compose file omits `DEMO_MODE`, so the API defaults to simulated checkout. An explicit `DEMO_MODE=false` in the API container disables checkout. Setting a variable in the host shell alone does not pass it into the container.
+
+1. Before starting the new image, record the effective database paths and volume. The defaults inside the API container are `/var/lib/luma-orders/accounts.db` and `/var/lib/luma-orders/orders.db`. Check for an account path override. Keep the existing volume and preserve access for UID/GID 1654.
+2. Pause public writes and stop the old API. Use SQLite's backup facility to save both databases to a new, private location outside the application volume. Keep the pair together with the previous release information. Never commit these files. Verify each backup with `PRAGMA integrity_check;` (expected `ok`) and `PRAGMA foreign_key_check;` (expected no rows).
+3. Rehearse on separate working copies. Record counts for `DemoAccounts`, `DemoSessions`, `DemoAddresses` and `DemoOrders`, including the number of unexpired orders. Start the new API against the copies, then exercise account and order routes to initialise the database module. It renames the tables to `Accounts`, `Sessions`, `Addresses` and `Orders` and creates `OrderCounters`. If both old and new names exist for a table, stop and reconcile them before proceeding. The migration does not merge them.
+4. Compare counts and check foreign keys and integrity again. Allow for expired orders removed by cleanup. Verify `IX_Sessions_AccountId`, `IX_Orders_ExpiresAt` and the unique `IX_Orders_OrderNumber` with `PRAGMA index_list` on their respective tables. Restart and confirm that records and counters survive. Restore the backups to a separate test location and verify the original schema and counts.
+5. Recreate both Luma services from the same commit against the persistent volume. Repeat the migration checks before reopening writes. Check the homepage notice, assets, sign-in, address, order history, admin tables and a simulated checkout with fictional details. Replaying a request should retain the original number.
+
+## Rollback
+
+Keep traffic paused and stop the API. Preserve the migrated databases separately, including any SQLite journal or WAL files. If writes have resumed, reconcile newer records and counters before restoring an earlier snapshot. An older backup alone would lose those writes and could lead to number reuse.
+
+Restore both pre-migration databases together into clean paths with the original permissions. Keep stale journal, WAL and SHM files away from the restored files. Restore the previous Compose configuration and both image versions before restarting. Verify the old table names, integrity, counts, sign-in and checkout before reopening traffic. Reverting only the images can leave the old application looking for tables that have been renamed.

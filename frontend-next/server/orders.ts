@@ -3,6 +3,7 @@ import { products } from "./catalog.ts";
 import { current } from "./accounts.ts";
 import { orderDb, transaction } from "./db.ts";
 import { accountsEnabled, readBody, problem } from "./http.ts";
+import { demoMode } from "@/server/config.ts";
 
 type Item = { variantId: number; quantity: number };
 type Errors = Record<string, string[]>;
@@ -19,7 +20,7 @@ function normalize(body: Record<string, unknown>) {
     email.length > 254 ||
     !/^[^@\s]+@[^@\s]+\.(test|invalid|example)$/i.test(email)
   )
-    errors.email = ["Use a fictional email address, e.g. demo@example.test."];
+    errors.email = ["Use a fictional email address, e.g. user@example.test."];
   if (deliveryMethodId !== "pickup" && deliveryMethodId !== "courier")
     errors.deliveryMethodId = ["Choose a supported delivery method."];
   if (
@@ -108,7 +109,7 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
     errors,
     expires,
     confirmation: {
-      orderId: "DEMO-" + randomUUID().replaceAll("-", ""),
+      orderId: randomUUID(),
       createdAt: new Date(now).toISOString(),
       expiresAt: new Date(expires).toISOString(),
       isDemo: true,
@@ -125,7 +126,7 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
   };
 }
 
-const purge = orderDb.prepare("DELETE FROM DemoOrders WHERE ExpiresAt<=?");
+const purge = orderDb.prepare("DELETE FROM Orders WHERE ExpiresAt<=?");
 purge.run(Date.now());
 setInterval(() => {
   try {
@@ -135,6 +136,13 @@ setInterval(() => {
   }
 }, 60000).unref();
 export async function placeOrder(req: Request) {
+  if (!demoMode) {
+    return problem(
+      503,
+      "checkout_unavailable",
+      "Checkout is currently unavailable",
+    );
+  }
   const key = req.headers.get("Idempotency-Key")?.toLowerCase();
   if (!key || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(key))
     return problem(
@@ -147,7 +155,7 @@ export async function placeOrder(req: Request) {
     return problem(
       400,
       "validation_failed",
-      "Could not confirm the demo order.",
+      "Could not confirm your order.",
       errors,
     );
   const owner = accountsEnabled() ? ((await current(req))?.Id ?? null) : null;
@@ -157,26 +165,37 @@ export async function placeOrder(req: Request) {
     purge.run(now);
     const old = orderDb
       .prepare(
-        "SELECT RequestHash,AccountId,ResponseJson FROM DemoOrders WHERE IdempotencyKey=?",
+        "SELECT RequestHash,AccountId,ResponseJson FROM Orders WHERE IdempotencyKey=?",
       )
       .get(key);
     if (old) {
       if (old.AccountId !== owner || old.RequestHash !== hash)
         return { kind: "conflict" } as const;
+      const saved = JSON.parse(String(old.ResponseJson));
       return {
         kind: "replayed",
-        confirmation: JSON.parse(String(old.ResponseJson)),
+        confirmation: {
+          ...saved,
+          orderNumber: saved.orderNumber ?? saved.orderId,
+        },
       } as const;
     }
     const { errors, confirmation, expires } = price(request, now);
     if (Object.keys(errors).length)
       return { kind: "unavailable", errors } as const;
+    const orderNumber = nextOrderNumber(new Date(now).getUTCFullYear());
+    const savedConfirmation = {
+      ...confirmation,
+      orderNumber,
+    };
     orderDb
       .prepare(
-        "INSERT INTO DemoOrders(IdempotencyKey,RequestHash,ResponseJson,ExpiresAt,AccountId) VALUES (?,?,?,?,?)",
+        "INSERT INTO Orders(IdempotencyKey,RequestHash,ResponseJson,ExpiresAt,AccountId) VALUES (?,?,?,?,?)",
       )
-      .run(key, hash, JSON.stringify(confirmation), expires, owner);
-    return { kind: "created", confirmation } as const;
+
+      .run(key, hash, JSON.stringify(savedConfirmation), expires, owner);
+
+    return { kind: "created", confirmation: savedConfirmation } as const;
   });
   if (result.kind === "conflict")
     return problem(
@@ -188,7 +207,7 @@ export async function placeOrder(req: Request) {
     return problem(
       409,
       "items_unavailable",
-      "Could not confirm the demo order.",
+      "Could not confirm your order.",
       result.errors,
     );
   const replay = result.kind === "replayed";
@@ -203,15 +222,39 @@ export async function getOrders(req: Request) {
   if (!account) return new Response(null, { status: 401 });
   const rows = orderDb
     .prepare(
-      "SELECT ResponseJson FROM DemoOrders WHERE AccountId=? AND ExpiresAt>? ORDER BY ExpiresAt DESC,rowid DESC",
+      "SELECT ResponseJson FROM Orders WHERE AccountId=? AND ExpiresAt>? ORDER BY ExpiresAt DESC,rowid DESC",
     )
     .all(account.Id, Date.now());
   return Response.json(
     rows.map((row) => {
-      const { orderId, createdAt, currency, grandTotal, items } = JSON.parse(
-        String(row.ResponseJson),
-      );
-      return { orderId, createdAt, currency, grandTotal, items };
+      const { orderId, createdAt, currency, grandTotal, items, orderNumber } =
+        JSON.parse(String(row.ResponseJson));
+      return {
+        orderId,
+        createdAt,
+        currency,
+        grandTotal,
+        items,
+        orderNumber: orderNumber ?? orderId,
+      };
     }),
   );
+}
+function formatOrderNumber(year: number, lastNumber: number): string {
+  return `${year}-${String(lastNumber).padStart(6, "0")}`;
+}
+function nextOrderNumber(year: number) {
+  const result = orderDb
+    .prepare(
+      `INSERT INTO OrderCounters(Year,LastNumber)
+VALUES (?, 1)
+ON CONFLICT(Year)
+DO UPDATE SET LastNumber = LastNumber +1
+   RETURNING LastNumber`,
+    )
+    .get(year);
+  if (!result || typeof result.LastNumber !== "number") {
+    throw new Error("Could not generate order number");
+  }
+  return formatOrderNumber(year, result.LastNumber);
 }

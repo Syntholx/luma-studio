@@ -11,6 +11,7 @@ import {
   LogOut,
   LogIn,
   UserRoundPlus,
+  Info,
 } from "lucide-react";
 import {
   createContext,
@@ -120,9 +121,11 @@ export function useStore() {
 export function Storefront({
   children,
   accountsEnabled,
+  demoMode,
 }: {
   children: ReactNode;
   accountsEnabled: boolean;
+  demoMode: boolean;
 }) {
   const state = useStoreState(accountsEnabled);
   const {
@@ -141,8 +144,26 @@ export function Storefront({
   } = state;
   return (
     <Store.Provider value={state}>
+      {demoMode && (
+        <p className="flex items-center justify-center gap-2 bg-[#efe7dd] px-4 py-2 text-center text-sm text-[#765341] print:hidden">
+          <Info
+            size={16}
+            strokeWidth={1.5}
+            className="shrink-0"
+            aria-hidden="true"
+          />
+          <span>
+            This store is for demonstration purposes only. No real purchases are
+            made. Please use fictional data.
+          </span>
+        </p>
+      )}
+
       <header className="w-full max-w-[1120px] mx-auto px-[24px] py-[24px] flex flex-col md:flex-row items-center justify-between gap-4 print:hidden">
-        <Link href="/" className="inline-flex min-h-[44px] shrink-0 items-center">
+        <Link
+          href="/"
+          className="inline-flex min-h-[44px] shrink-0 items-center"
+        >
           <img
             src="/images/luma-studio.png"
             alt="Luma Studio"
@@ -271,7 +292,7 @@ export function Storefront({
       <footer className="max-w-[1120px] mx-auto py-[32px] px-[24px] print:hidden">
         <p>© 2026 Luma Studio</p>
         <p>Delicate jewellery with a touch of colour.</p>
-        <p>Demo store. No real purchases are made.</p>
+
         <Link
           href="/changelog"
           className="mt-[16px] min-h-[44px] inline-flex items-center w-fit text-[#765341] font-[600] underline"

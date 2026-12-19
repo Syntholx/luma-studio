@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AdminNav from "./AdminNav";
 import { requireAdmin } from "@/server/admin.ts";
+
 export default async function AdminLayout({
   children,
 }: {

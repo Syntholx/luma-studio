@@ -17,7 +17,7 @@ export function OrdersTable(props: OrdersTableProps) {
   const [sortOption, setSortOption] = useState("date-desc");
   const [searchOrders, setSearchOrders] = useState("");
   const filteredOrders = props.orders.filter((order) => {
-    return order.orderId.toLowerCase().includes(searchOrders.toLowerCase());
+    return order.orderNumber.toLowerCase().includes(searchOrders.toLowerCase());
   });
   const resetFilters = () => {
     setSearchOrders("");
@@ -116,7 +116,7 @@ export function OrdersTable(props: OrdersTableProps) {
       </div>
       {searchOrders !== "" && searchOpen && (
         <p className="mt-2 text-sm text-[#765341]">
-          Orders found: {filteredOrders.length}{" "}
+          Orders found: {filteredOrders.length}
         </p>
       )}
       <div className="mt-6 overflow-x-auto rounded-xl border border-[#ded5cb] bg-white">
@@ -127,7 +127,7 @@ export function OrdersTable(props: OrdersTableProps) {
                 scope="col"
                 className="px-5 py-4 font-semibold whitespace-nowrap"
               >
-                Order ID
+                Order number
               </th>
               <th
                 scope="col"
@@ -155,7 +155,9 @@ export function OrdersTable(props: OrdersTableProps) {
                 key={order.orderId}
                 className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
               >
-                <td className="px-5 py-4 whitespace-nowrap">{order.orderId}</td>
+                <td className="px-5 py-4 whitespace-nowrap">
+                  {order.orderNumber}
+                </td>
                 <td className="px-5 py-4 whitespace-nowrap">
                   {new Date(order.createdAt).toLocaleDateString("en-GB", {
                     day: "numeric",

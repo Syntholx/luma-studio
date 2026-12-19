@@ -33,7 +33,7 @@ export function AccountOrders() {
     <section className="mt-0">
       <h2 className="mb-4 text-xl font-semibold print:hidden">Order History</h2>
       <h3 className="hidden print:block mb-4 text-[22px] font-semibold">
-        Demo order confirmation
+        Order confirmation
       </h3>
       {isLoading && <p role="status">Loading order history...</p>}
       {error && (
@@ -51,7 +51,7 @@ export function AccountOrders() {
             className={`min-w-0 rounded-xl border border-[#ded5cb] bg-white p-4 ${printOrderId !== order.orderId ? "print:hidden" : ""}`}
           >
             <h3 className="wrap-anywhere text-base font-semibold">
-              {order.orderId}
+              {order.orderNumber}
             </h3>
             <p className="text-sm text-[#6b6259]">
               {new Date(order.createdAt).toLocaleDateString("en-GB", {

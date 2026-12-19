@@ -69,7 +69,7 @@ export function SavedAddress() {
   }
   return (
     <section>
-      <h2 className="font-semibold mb-4 text-xl mt-0">Demo address</h2>
+      <h2 className="font-semibold mb-4 text-xl mt-0">Address</h2>
       {(savedAddress === null || isEditing) &&
         !isAddressLoading &&
         addressError === "" && (
@@ -79,7 +79,7 @@ export function SavedAddress() {
             )}
 
             <p className="text-[#765341] mb-2">
-              Use a fictional address for this demo.
+              Please use a fictional address.
             </p>
 
             <form className="space-y-4" onSubmit={onHandleSubmit}>

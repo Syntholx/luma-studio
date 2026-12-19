@@ -5,7 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { CheckoutPage } from "../components/CheckoutPage";
 import { products } from "./fixtures/products";
 import type { OrderConfirmation } from "../types/orders";
-import { createOrder, OrderEmailValidationError } from "../services/orders";
+import {
+  createOrder,
+  OrderEmailValidationError,
+  CheckoutUnavailableError,
+} from "../services/orders";
 
 vi.mock("../services/orders", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/orders")>()),
@@ -18,7 +22,8 @@ afterEach(() => {
 });
 
 const pickupOrder: OrderConfirmation = {
-  orderId: "DEMO-test",
+  orderId: "internal-id-001",
+  orderNumber: "2026-000001",
   createdAt: "2026-11-23T19:00:00Z",
   expiresAt: "2026-11-24T19:00:00Z",
   isDemo: true,
@@ -132,7 +137,7 @@ test("submits and displays the trimmed pickup code", async () => {
   await user.type(screen.getByLabelText("Pickup point code"), " DEMO01 ");
   await user.click(
     screen.getByRole("button", {
-      name: "Place demo order",
+      name: "Place order",
     }),
   );
   const pickupConfirmation = await screen.findByText(/Pickup point code:/);
@@ -147,10 +152,12 @@ test("submits and displays the trimmed pickup code", async () => {
 
   expect(
     screen.getByRole("heading", {
-      name: "Demo order confirmed",
+      name: "Order confirmed",
       level: 1,
     }),
   ).toBeInTheDocument();
+  expect(screen.getByText(/2026-000001/)).toBeInTheDocument();
+  expect(screen.queryByText(/internal-id-001/)).not.toBeInTheDocument();
   expect(onClearCart).toHaveBeenCalledTimes(1);
 });
 test("confirms courier delivery without a pickup code", async () => {
@@ -191,12 +198,12 @@ test("confirms courier delivery without a pickup code", async () => {
   );
   await user.click(
     screen.getByRole("button", {
-      name: "Place demo order",
+      name: "Place order",
     }),
   );
   expect(
     await screen.findByRole("heading", {
-      name: "Demo order confirmed",
+      name: "Order confirmed",
       level: 1,
     }),
   ).toBeInTheDocument();
@@ -209,7 +216,7 @@ test("confirms courier delivery without a pickup code", async () => {
 });
 
 test("shows the email error and lets the customer edit the address", async () => {
-  const message = "Use a fictional email address, e.g. demo@example.test.";
+  const message = "Use a fictional email address, e.g. user@example.test.";
   createOrderMock.mockRejectedValueOnce(new OrderEmailValidationError(message));
   const onClearCart = vi.fn();
   render(
@@ -229,7 +236,7 @@ test("shows the email error and lets the customer edit the address", async () =>
   await user.type(screen.getByLabelText("First name"), "Tester");
   await user.type(email, "tester@example.com");
   await user.type(screen.getByLabelText("Pickup point code"), "DEMO01");
-  await user.click(screen.getByRole("button", { name: "Place demo order" }));
+  await user.click(screen.getByRole("button", { name: "Place order" }));
 
   expect(await screen.findByText(message)).toHaveAttribute("role", "alert");
   expect(email).toHaveAccessibleDescription(message);
@@ -258,14 +265,43 @@ test("retries the order with the same payload and idempotency key after a networ
   await user.type(screen.getByLabelText("First name"), "Tester");
   await user.type(email, "demo@example.test");
   await user.type(screen.getByLabelText("Pickup point code"), "DEMO01");
-  await user.click(screen.getByRole("button", { name: "Place demo order" }));
+  await user.click(screen.getByRole("button", { name: "Place order" }));
   const retryButton = await screen.findByRole("button", {
     name: "Try submitting again",
   });
   await user.click(retryButton);
   expect(
-    await screen.findByRole("heading", { name: "Demo order confirmed" }),
+    await screen.findByRole("heading", { name: "Order confirmed" }),
   ).toBeInTheDocument();
   expect(createOrderMock).toHaveBeenCalledTimes(2);
   expect(createOrderMock.mock.calls[1]).toEqual(createOrderMock.mock.calls[0]);
+});
+test("shows an error and preserves the cart when checkout is unavailable", async () => {
+  vi.mocked(createOrder).mockRejectedValueOnce(
+    new CheckoutUnavailableError("Checkout is currently unavailable"),
+  );
+  const onClearCart = vi.fn();
+  render(
+    <MemoryRouter>
+      <CheckoutPage
+        items={[{ productId: 1, variantId: 204, quantity: 1 }]}
+        products={products}
+        onClearCart={onClearCart}
+        isLoading={false}
+        catalogError=""
+        onRetry={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+
+  const user = userEvent.setup();
+  const email = screen.getByLabelText("Enter your email address");
+  await user.type(screen.getByLabelText("First name"), "Tester");
+  await user.type(email, "tester@example.com");
+  await user.type(screen.getByLabelText("Pickup point code"), "DEMO01");
+  await user.click(screen.getByRole("button", { name: "Place order" }));
+  expect(
+    await screen.findByText("Checkout is currently unavailable"),
+  ).toBeInTheDocument();
+  expect(onClearCart).not.toHaveBeenCalled();
 });

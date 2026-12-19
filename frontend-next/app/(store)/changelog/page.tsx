@@ -4,6 +4,38 @@ export default function Changelog() {
       <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
       <div className="divide-y divide-[#e5ddd3]">
         <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">19 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">
+            Store improvements and admin panel updates
+          </h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Administrators can now search orders by their full or partial
+              order number.
+            </li>
+            <li>
+              Orders can be sorted by date or total amount, in ascending or
+              descending order.
+            </li>
+            <li> Users can be sorted alphabetically by email address.</li>
+            <li>
+              Both the <strong> Orders </strong> and <strong> Users </strong>
+              tables now display 10 entries per page, with pagination that works
+              alongside search, filters and sorting.
+            </li>
+            <li>
+              New orders receive shorter, more readable order numbers, such as
+              <strong> 2026-000001</strong>. Existing order numbers remain
+              supported.
+            </li>
+            <li>
+              A new information banner reminds visitors that Luma Studio is a
+              demonstration store and that only fictional personal details
+              should be used.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
           <time className="block text-sm text-[#6b6259]">15 December 2026</time>
           <h2 className="mt-2 text-xl font-semibold">Admin user filtering</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">

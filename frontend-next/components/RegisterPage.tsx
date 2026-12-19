@@ -54,8 +54,8 @@ export function RegisterPage() {
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-[8px] mt-[8px]">
           <p className="text-[#765341] font-[600] mb-[12px]">
-            This is a demo store. Use a fictional email address like
-            demo@example.test and a password you don’t use anywhere else.
+            Please use a fictional email address like
+            user@example.test and a password you don’t use anywhere else.
           </p>
           <label htmlFor="email">Email address</label>
           <input

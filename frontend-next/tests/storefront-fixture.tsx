@@ -24,7 +24,7 @@ class RedirectBoundary extends Component<
 }
 export function App() {
   return (
-    <Storefront accountsEnabled>
+    <Storefront accountsEnabled demoMode>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/products/:slug" element={<Product />} />
