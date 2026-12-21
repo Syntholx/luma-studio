@@ -158,3 +158,25 @@ export async function getOrderHistory(): Promise<OrderHistoryEntry[]> {
   }
   return data;
 }
+export async function getOrderDetails(
+  orderId: string,
+): Promise<OrderConfirmation> {
+  const response = await fetch(`/api/orders/${orderId}`);
+  if (response.status === 401) {
+    throw new OrderUnauthorizedError("Please sign in to view this order");
+  }
+  if (response.status === 404) {
+    throw new OrderNotFoundError("Order not found or no longer available.");
+  }
+  if (response.status !== 200) {
+    throw new Error("Failed to retrieve order details. Try again later.");
+  }
+  const data: unknown = await response.json();
+  if (!isOrderConfirmation(data)) {
+    throw new Error("Invalid order details.");
+  }
+
+  return data;
+}
+export class OrderUnauthorizedError extends Error {}
+export class OrderNotFoundError extends Error {}

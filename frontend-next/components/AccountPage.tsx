@@ -7,6 +7,8 @@ export function AccountPage(props: {
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const isOrdersActive =
+    pathname === "/account/orders" || pathname.startsWith("/account/orders/");
   return (
     <section className="mx-auto w-full max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex items-center gap-4">
@@ -32,8 +34,8 @@ export function AccountPage(props: {
           </Link>
           <Link
             href="/account/orders"
-            aria-current={pathname === "/account/orders" ? "page" : undefined}
-            className={`flex min-h-[44px] items-center rounded-lg px-3  gap-2 text-sm font-medium hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] ${pathname === "/account/orders" ? "bg-[#efe7dd]" : ""}`}
+            aria-current={isOrdersActive ? "page" : undefined}
+            className={`flex min-h-[44px] items-center rounded-lg px-3  gap-2 text-sm font-medium hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] ${isOrdersActive ? "bg-[#efe7dd]" : ""}`}
           >
             <Package size={20} strokeWidth={1.75} aria-hidden="true" />
             Orders

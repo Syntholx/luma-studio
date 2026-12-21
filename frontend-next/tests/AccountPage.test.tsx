@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { getOrderHistory } from "../services/orders.ts";
@@ -32,7 +33,7 @@ test("shows a loading message until the empty order history arrives", async () =
     finishRequest = resolve;
   });
   vi.mocked(getOrderHistory).mockReturnValueOnce(pendingHistory);
-  render(<AccountOrders />);
+  render(<AccountOrders />, { wrapper: MemoryRouter });
   expect(screen.getByRole("status")).toHaveTextContent(
     "Loading order history...",
   );
@@ -67,18 +68,22 @@ test("shows the order number and purchased item name", async () => {
     },
   ];
   vi.mocked(getOrderHistory).mockResolvedValueOnce(history);
-  render(<AccountOrders />);
+  render(<AccountOrders />, { wrapper: MemoryRouter });
   expect(screen.getByRole("status")).toHaveTextContent(
     "Loading order history...",
   );
   expect(await screen.findByText("2026-000001")).toBeInTheDocument();
   expect(screen.getByText("Aura Bracelet")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
+    "href",
+    "/account/orders/internal-id-001",
+  );
 });
 test("shows an alert when order history fails to load", async () => {
   vi.mocked(getOrderHistory).mockRejectedValueOnce(
     new Error("Failed to load order history."),
   );
-  render(<AccountOrders />);
+  render(<AccountOrders />, { wrapper: MemoryRouter });
   expect(
     await screen.findByText("Could not load your order history."),
   ).toBeInTheDocument();
@@ -246,7 +251,7 @@ test("click Print order button and we have see option for print", async () => {
   ];
   vi.mocked(getOrderHistory).mockResolvedValueOnce(history);
 
-  render(<AccountOrders />);
+  render(<AccountOrders />, { wrapper: MemoryRouter });
   const user = userEvent.setup();
   const secondHeading = await screen.findByRole("heading", {
     name: "2026-000002",

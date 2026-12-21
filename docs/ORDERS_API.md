@@ -18,6 +18,12 @@ Each entry contains `orderId`, `orderNumber`, `createdAt`, `currency`, `grandTot
 with the same fields as the confirmation below. Missing or invalid sessions receive 401.
 The response uses `Cache-Control: no-store`. With accounts disabled the route returns 404.
 
+## Order details
+
+`GET /api/orders/{orderId}` uses the internal ID from order history. Display `orderNumber` to the customer. A successful request returns the saved checkout confirmation as JSON with status 200 and `Cache-Control: no-store`.
+
+Customers can read their own active orders. Administrators can read any active order, including guest orders. An absent or invalid session returns 401. Missing, expired and inaccessible orders all return 404 with an empty body. Disabling accounts also disables this route (404).
+
 ## Request
 
 `POST /api/orders` with `Content-Type: application/json`. The request reader limits the body to 16 KiB. Send a random hyphenated UUID in the `Idempotency-Key` header, for example one generated with `crypto.randomUUID()`.
@@ -43,7 +49,7 @@ Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the produc
 
 ## Success
 
-A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header or individual order lookup.
+A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header.
 
 ```json
 {
