@@ -412,8 +412,8 @@ test("restricts order details to the owner and administrators until expiry", asy
   } finally {
     accounts.close();
   }
-  await check(owned.orderId, other, 200, owned);
-  await check(guest.orderId, other, 200, guest);
+  await check(owned.orderId, other, 200, { ...owned, isGuest: false });
+  await check(guest.orderId, other, 200, { ...guest, isGuest: true });
   await check(missing, other, 404);
 
   const orders = new DatabaseSync(join(dir, "orders.db"));
@@ -426,5 +426,5 @@ test("restricts order details to the owner and administrators until expiry", asy
   }
   await check(owned.orderId, owner, 404);
   await check(owned.orderId, other, 404);
-  await check(guest.orderId, other, 200, guest);
+  await check(guest.orderId, other, 200, { ...guest, isGuest: true });
 });

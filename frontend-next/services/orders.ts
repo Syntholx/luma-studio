@@ -4,6 +4,7 @@ import type {
   OrderRequest,
 } from "../types/orders";
 import type { OrderConfirmation } from "../types/orders";
+import type { AdminOrderConfirmation } from "../types/orders";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -76,6 +77,15 @@ export function isOrderConfirmation(
     typeof value.orderNumber === "string" &&
     value.orderNumber.trim().length > 0
   );
+}
+
+export function isAdminOrderConfirmation(
+  value: unknown,
+): value is AdminOrderConfirmation {
+  if (!isOrderConfirmation(value)) {
+    return false;
+  }
+  return "isGuest" in value && typeof value.isGuest === "boolean";
 }
 
 export async function createOrder(
@@ -180,3 +190,13 @@ export async function getOrderDetails(
 }
 export class OrderUnauthorizedError extends Error {}
 export class OrderNotFoundError extends Error {}
+
+export async function getAdminOrderDetails(
+  orderId: string,
+): Promise<AdminOrderConfirmation> {
+  const adminOrder = await getOrderDetails(orderId);
+  if (!isAdminOrderConfirmation(adminOrder)) {
+    throw new Error("Could not get order details for admin panel");
+  }
+  return adminOrder;
+}

@@ -4,24 +4,24 @@ import { formatPrice } from "@/lib/format-price.ts";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Pagination } from "@/app/admin/Pagination.tsx";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 export type OrdersTableProps = {
   orders: OrderHistoryEntry[];
 };
-
 export function OrdersTable(props: OrdersTableProps) {
-  const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [sortOption, setSortOption] = useState("date-desc");
-  const [searchOrders, setSearchOrders] = useState("");
+  const searchParams = useSearchParams();
+  const searchOrders = searchParams.get("search") ?? "";
+  const [searchOpen, setSearchOpen] = useState(searchOrders !== "");
+  const sortOption = searchParams.get("sort") ?? "date-desc";
+  const requestedPage = Number(searchParams.get("page") ?? "1");
   const filteredOrders = props.orders.filter((order) => {
     return order.orderNumber.toLowerCase().includes(searchOrders.toLowerCase());
   });
   const resetFilters = () => {
-    setSearchOrders("");
-    setCurrentPage(1);
+    updateQueryParam("search", "");
   };
 
   const sortedOrders = [...filteredOrders].sort((a, b) => {
@@ -42,11 +42,36 @@ export function OrdersTable(props: OrdersTableProps) {
     return 0;
   });
   const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
+  const currentPage =
+    Number.isInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, Math.max(1, totalPages))
+      : 1;
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedOrders = sortedOrders.slice(
     startIndex,
     startIndex + itemsPerPage,
   );
+
+  function updateQueryParam(name: "search" | "sort" | "page", value: string) {
+    const params = new URLSearchParams(window.location.search);
+
+    if (value) {
+      params.set(name, value);
+    } else {
+      params.delete(name);
+    }
+    if (name !== "page") {
+      params.delete("page");
+    }
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + (query ? `?${query}` : ""),
+    );
+  }
+  const query = searchParams.toString();
+
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -74,8 +99,7 @@ export function OrdersTable(props: OrdersTableProps) {
               aria-label="Search orders"
               value={searchOrders}
               onChange={(event) => {
-                setSearchOrders(event.target.value);
-                setCurrentPage(1);
+                updateQueryParam("search", event.target.value);
               }}
             ></input>
           )}
@@ -103,8 +127,7 @@ export function OrdersTable(props: OrdersTableProps) {
             value={sortOption}
             className="min-h-11 w-full rounded-lg border border-[#ded5cb] bg-white px-3 text-sm text-[#29241f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341] sm:w-auto"
             onChange={(event) => {
-              setSortOption(event.target.value);
-              setCurrentPage(1);
+              updateQueryParam("sort", event.target.value);
             }}
           >
             <option value="total-desc">Highest total</option>
@@ -127,7 +150,7 @@ export function OrdersTable(props: OrdersTableProps) {
                 scope="col"
                 className="px-5 py-4 font-semibold whitespace-nowrap"
               >
-                Order number
+                Order Number
               </th>
               <th
                 scope="col"
@@ -156,7 +179,11 @@ export function OrdersTable(props: OrdersTableProps) {
                 className="border-t border-[#ded5cb] transition-colors hover:bg-[#faf7f2]"
               >
                 <td className="px-5 py-4 whitespace-nowrap">
-                  {order.orderNumber}
+                  <Link
+                    href={`/admin/orders/${order.orderId}${query ? `?${query}` : ""}`}
+                  >
+                    {order.orderNumber}
+                  </Link>
                 </td>
                 <td className="px-5 py-4 whitespace-nowrap">
                   {new Date(order.createdAt).toLocaleDateString("en-GB", {
@@ -199,7 +226,7 @@ export function OrdersTable(props: OrdersTableProps) {
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={setCurrentPage}
+        onPageChange={(page: number) => updateQueryParam("page", String(page))}
         ariaLabel={"Orders pagination"}
       />
     </>

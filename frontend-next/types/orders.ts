@@ -45,3 +45,6 @@ export type OrderHistoryEntry = {
   orderNumber: string;
   items: OrderLine[];
 };
+export type AdminOrderConfirmation = OrderConfirmation & {
+  isGuest: boolean;
+};
