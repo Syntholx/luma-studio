@@ -7,6 +7,9 @@ export { useParams };
 export function usePathname() {
   return useLocation().pathname;
 }
+export function useSearchParams() {
+  return new URLSearchParams(useLocation().search);
+}
 export function redirect(path: string): never {
   throw new Error("Redirect:" + path);
 }

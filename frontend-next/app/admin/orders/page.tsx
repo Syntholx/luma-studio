@@ -1,5 +1,4 @@
 import { requireAdmin, getAdminOrders } from "@/server/admin.ts";
-import { formatPrice } from "@/lib/format-price.ts";
 import { OrdersTable } from "@/app/admin/orders/OrdersTable.tsx";
 
 export default async function OrdersPage() {
@@ -12,7 +11,6 @@ export default async function OrdersPage() {
         Total orders: {orders.length}
       </p>
       <OrdersTable orders={orders} />
-
     </>
   );
 }

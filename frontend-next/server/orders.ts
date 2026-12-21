@@ -264,7 +264,7 @@ export async function getOrderDetails(req: Request, orderId: string) {
   if (!account) return new Response(null, { status: 401 });
   const row = orderDb
     .prepare(
-      `SELECT ResponseJson FROM Orders
+      `SELECT ResponseJson, AccountId FROM Orders
        WHERE json_extract(ResponseJson, '$.orderId') = ?
          AND (AccountId = ? OR ? = 1)
          AND ExpiresAt > ?`,
@@ -272,5 +272,7 @@ export async function getOrderDetails(req: Request, orderId: string) {
     .get(orderId, account.Id, Number(account.IsAdmin), Date.now());
   if (!row) return new Response(null, { status: 404 });
   const data = JSON.parse(String(row.ResponseJson));
-  return Response.json(data, { status: 200 });
+  return Response.json(
+    account.IsAdmin ? { ...data, isGuest: row.AccountId === null } : data,
+  );
 }

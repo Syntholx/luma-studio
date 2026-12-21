@@ -20,6 +20,8 @@ The response uses `Cache-Control: no-store`. With accounts disabled the route re
 
 ## Order details
 
+Only administrators receive the additional boolean field `isGuest`. It is true when the order has no associated account. The response omits the account ID for all callers.
+
 `GET /api/orders/{orderId}` uses the internal ID from order history. Display `orderNumber` to the customer. A successful request returns the saved checkout confirmation as JSON with status 200 and `Cache-Control: no-store`.
 
 Customers can read their own active orders. Administrators can read any active order, including guest orders. An absent or invalid session returns 401. Missing, expired and inaccessible orders all return 404 with an empty body. Disabling accounts also disables this route (404).

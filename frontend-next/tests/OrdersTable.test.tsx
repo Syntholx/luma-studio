@@ -1,8 +1,36 @@
 import { OrdersTable } from "@/app/admin/orders/OrdersTable.tsx";
 import { OrderHistoryEntry } from "@/types/orders.ts";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { BrowserRouter } from "react-router-dom";
+
+beforeEach(() => {
+  const { history, location } = window;
+  const originalUrl = location.href;
+  const originalState = history.state;
+  const replace = history.replaceState.bind(history);
+  replace(null, "", "/admin/orders");
+
+  // Next notifies the router after replaceState. In jsdom we supply that signal.
+  const spy = vi
+    .spyOn(history, "replaceState")
+    .mockImplementation((state, title, url) => {
+      replace(state, title, url);
+      window.dispatchEvent(new PopStateEvent("popstate", { state }));
+    });
+
+  return () => {
+    spy.mockRestore();
+    replace(originalState, "", originalUrl);
+  };
+});
+
+function renderOrdersTable(orders: OrderHistoryEntry[]) {
+  return render(<OrdersTable orders={orders} />, {
+    wrapper: BrowserRouter,
+  });
+}
 
 const ordersToSort: OrderHistoryEntry[] = [
   {
@@ -105,9 +133,58 @@ const ordersForPagination = Array.from({ length: 11 }, (_, index) => ({
   orderId: `internal-id-${index + 1}`,
   orderNumber: `2026-${String(index + 1).padStart(6, "0")}`,
 }));
+test("restores search, sort and page from the URL before slicing orders", () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/admin/orders?search=2026&sort=total-desc&page=2",
+  );
+  const matching = ordersForPagination.map((order, index) => ({
+    ...order,
+    grandTotal: 100 + index,
+  }));
+  renderOrdersTable([...matching, orders[1]]);
+
+  expect(screen.getByRole("searchbox")).toHaveValue("2026");
+  expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue(
+    "total-desc",
+  );
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByRole("link", { name: "2026-000001" })).toBeInTheDocument();
+});
+
+test("links to the internal order ID with the current table parameters", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(
+    null,
+    "",
+    "/admin/orders?search=2026&sort=date-asc",
+  );
+  renderOrdersTable(ordersForPagination);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByRole("link", { name: "2026-000011" })).toHaveAttribute(
+    "href",
+    "/admin/orders/internal-id-11?search=2026&sort=date-asc&page=2",
+  );
+});
+
+test.each([
+  ["-3", 1],
+  ["0", 1],
+  ["abc", 1],
+  ["1.5", 1],
+  ["9999", 2],
+] as const)("bounds page=%s to page %i", (requested, expected) => {
+  window.history.replaceState(null, "", "/admin/orders?page=" + requested);
+  renderOrdersTable(ordersForPagination);
+  expect(screen.getByText(`Page ${expected} of 2`)).toBeInTheDocument();
+  expect(screen.getAllByRole("row")).toHaveLength(expected === 1 ? 11 : 2);
+});
+
 test("shows an empty state when there are no active orders", () => {
   const orders: OrderHistoryEntry[] = [];
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
 
   expect(screen.getByText("No active orders found")).toBeInTheDocument();
 });
@@ -142,7 +219,7 @@ test("displays the total quantity of items in an order", () => {
       ],
     },
   ];
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   expect(screen.getByText("2026-000001")).toBeInTheDocument();
   expect(screen.queryByText("internal-id-001")).not.toBeInTheDocument();
   expect(screen.getByText("5")).toBeInTheDocument();
@@ -150,7 +227,7 @@ test("displays the total quantity of items in an order", () => {
   expect(screen.queryByText("No active orders found")).not.toBeInTheDocument();
 });
 test("finds a legacy order number regardless of letter case", async () => {
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -164,7 +241,7 @@ test("finds a legacy order number regardless of letter case", async () => {
 });
 
 test("shows an empty search result when no orders match", async () => {
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -179,7 +256,7 @@ test("shows an empty search result when no orders match", async () => {
   expect(screen.queryByText("DEMO-002-test")).not.toBeInTheDocument();
 });
 test("clears the search and restores all orders", async () => {
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -199,7 +276,7 @@ test("clears the search and restores all orders", async () => {
 });
 
 test("closes the search and resets the filter", async () => {
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -222,7 +299,7 @@ test("closes the search and resets the filter", async () => {
   );
 });
 test("displays newest orders first by default", () => {
-  render(<OrdersTable orders={ordersToSort} />);
+  renderOrdersTable(ordersToSort);
   const rows = screen.getAllByRole("row");
   expect(rows[1]).toHaveTextContent("2026-000103");
   expect(rows[2]).toHaveTextContent("2026-000002");
@@ -230,7 +307,7 @@ test("displays newest orders first by default", () => {
 });
 
 test("displays oldest orders first", async () => {
-  render(<OrdersTable orders={ordersToSort} />);
+  renderOrdersTable(ordersToSort);
   const user = userEvent.setup();
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Sort by" }),
@@ -242,7 +319,7 @@ test("displays oldest orders first", async () => {
   expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("displays highest total first", async () => {
-  render(<OrdersTable orders={ordersToSort} />);
+  renderOrdersTable(ordersToSort);
   const user = userEvent.setup();
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Sort by" }),
@@ -255,7 +332,7 @@ test("displays highest total first", async () => {
 });
 
 test("displays lowest total first", async () => {
-  render(<OrdersTable orders={ordersToSort} />);
+  renderOrdersTable(ordersToSort);
   const user = userEvent.setup();
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Sort by" }),
@@ -267,7 +344,7 @@ test("displays lowest total first", async () => {
   expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("keeps the search query when sorting filtered orders", async () => {
-  render(<OrdersTable orders={ordersToSort} />);
+  renderOrdersTable(ordersToSort);
   const user = userEvent.setup();
 
   const searchButton = screen.getByRole("button", { name: "Search" });
@@ -301,7 +378,7 @@ test("preserves the original order when totals are equal", async () => {
     { ...ordersToSort[1], grandTotal: 200 },
     { ...ordersToSort[2], grandTotal: 150 },
   ];
-  render(<OrdersTable orders={ordersWithEqualTotal} />);
+  renderOrdersTable(ordersWithEqualTotal);
   const user = userEvent.setup();
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Sort by" }),
@@ -313,7 +390,7 @@ test("preserves the original order when totals are equal", async () => {
   expect(rows[3]).toHaveTextContent("2026-000103");
 });
 test("pagination orders in admin panel", async () => {
-  render(<OrdersTable orders={ordersForPagination} />);
+  renderOrdersTable(ordersForPagination);
   const rows = screen.getAllByRole("row");
   expect(rows).toHaveLength(11);
   expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
@@ -336,7 +413,7 @@ test("pagination orders in admin panel", async () => {
   expect(firstPageRows).toHaveLength(11);
 });
 test("resets pagination when searching for an order", async () => {
-  render(<OrdersTable orders={ordersForPagination} />);
+  renderOrdersTable(ordersForPagination);
   const user = userEvent.setup();
   const rows = screen.getAllByRole("row");
   expect(rows).toHaveLength(11);
@@ -357,7 +434,7 @@ test("resets pagination when searching for an order", async () => {
   ).not.toBeInTheDocument();
 });
 test("resets pagination when sorting changes", async () => {
-  render(<OrdersTable orders={ordersForPagination} />);
+  renderOrdersTable(ordersForPagination);
   const user = userEvent.setup();
   const rows = screen.getAllByRole("row");
   expect(rows).toHaveLength(11);
@@ -375,7 +452,7 @@ test("resets pagination when sorting changes", async () => {
 });
 
 test("resets pagination when clearing the order search", async () => {
-  render(<OrdersTable orders={ordersForPagination} />);
+  renderOrdersTable(ordersForPagination);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -392,7 +469,7 @@ test("resets pagination when clearing the order search", async () => {
   expect(rows).toHaveLength(11);
 });
 test("resets pagination when closing the order search", async () => {
-  render(<OrdersTable orders={ordersForPagination} />);
+  renderOrdersTable(ordersForPagination);
   const user = userEvent.setup();
   const searchButton = screen.getByRole("button", { name: "Search" });
   await user.click(searchButton);
@@ -414,7 +491,7 @@ test("resets pagination when closing the order search", async () => {
 });
 test("hides pagination when there are exactly ten orders", () => {
   const orders = ordersForPagination.slice(0, 10);
-  render(<OrdersTable orders={orders} />);
+  renderOrdersTable(orders);
   const rows = screen.getAllByRole("row");
   expect(rows).toHaveLength(11);
   expect(
