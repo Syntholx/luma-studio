@@ -258,3 +258,19 @@ DO UPDATE SET LastNumber = LastNumber +1
   }
   return formatOrderNumber(year, result.LastNumber);
 }
+
+export async function getOrderDetails(req: Request, orderId: string) {
+  const account = await current(req);
+  if (!account) return new Response(null, { status: 401 });
+  const row = orderDb
+    .prepare(
+      `SELECT ResponseJson FROM Orders
+       WHERE json_extract(ResponseJson, '$.orderId') = ?
+         AND (AccountId = ? OR ? = 1)
+         AND ExpiresAt > ?`,
+    )
+    .get(orderId, account.Id, Number(account.IsAdmin), Date.now());
+  if (!row) return new Response(null, { status: 404 });
+  const data = JSON.parse(String(row.ResponseJson));
+  return Response.json(data, { status: 200 });
+}

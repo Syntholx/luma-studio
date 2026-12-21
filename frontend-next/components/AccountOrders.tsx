@@ -4,7 +4,7 @@ import type { OrderHistoryEntry } from "../types/orders.ts";
 import { useEffect } from "react";
 import { useState } from "react";
 import { flushSync } from "react-dom";
-
+import Link from "next/link";
 export function AccountOrders() {
   const [orders, setOrders] = useState<OrderHistoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,10 +79,16 @@ export function AccountOrders() {
             <button
               type="button"
               onClick={() => handlePrintOrder(order.orderId)}
-              className="mt-4  print:hidden inline-flex min-h-11 items-center justify-center rounded-lg border border-[#765341] px-4 text-sm font-semibold text-[#765341] hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341]"
+              className="mt-4 print:hidden inline-flex min-h-11 items-center justify-center rounded-lg border border-[#765341] px-4 text-sm font-semibold text-[#765341] hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341]"
             >
               Print order
             </button>
+            <Link
+              className="mt-4 mb-2 print:hidden inline-flex min-h-11 items-center justify-center rounded-lg border border-[#765341] px-4 text-sm font-semibold text-[#765341] hover:bg-[#efe7dd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#765341]"
+              href={`/account/orders/${order.orderId}`}
+            >
+              View details
+            </Link>
           </article>
         ))}
       </div>

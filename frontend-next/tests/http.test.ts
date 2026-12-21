@@ -355,3 +355,76 @@ test("assigns distinct order numbers to concurrent checkouts", async (t) => {
   ]);
   assert.deepEqual(orderNumbers.sort(), ["2026-000001", "2026-000002"]);
 });
+
+test("restricts order details to the owner and administrators until expiry", async (t) => {
+  const { dir, start } = await createFixture(t);
+  const { call } = await start();
+
+  async function register(email: string) {
+    const response = await call("auth/register", "POST", {
+      email,
+      password: "a long demo password",
+    });
+    assert.equal(response.status, 201);
+    return { cookie: response.headers.get("set-cookie")!.split(";")[0] };
+  }
+
+  async function place(auth = {}) {
+    const response = await call("orders", "POST", order, {
+      ...auth,
+      "Idempotency-Key": randomUUID(),
+    });
+    assert.equal(response.status, 201);
+    const data: unknown = await response.json();
+    assert.ok(isOrderConfirmation(data));
+    return data;
+  }
+
+  async function check(
+    id: string,
+    auth: Record<string, string>,
+    status: number,
+    expected?: unknown,
+  ) {
+    const response = await call("orders/" + id, "GET", undefined, auth);
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    if (status === 200) assert.deepEqual(await response.json(), expected);
+    else assert.equal(await response.text(), "");
+  }
+
+  const owner = await register("owner@example.test");
+  const other = await register("other@example.test");
+  const owned = await place(owner);
+  const guest = await place();
+  const missing = randomUUID();
+  await check(owned.orderId, {}, 401);
+  await check(owned.orderId, owner, 200, owned);
+  await check(owned.orderId, other, 404);
+  await check(guest.orderId, owner, 404);
+  await check(missing, owner, 404);
+
+  const accounts = new DatabaseSync(join(dir, "accounts.db"));
+  try {
+    accounts
+      .prepare("UPDATE Accounts SET IsAdmin = 1 WHERE Email = ?")
+      .run("other@example.test");
+  } finally {
+    accounts.close();
+  }
+  await check(owned.orderId, other, 200, owned);
+  await check(guest.orderId, other, 200, guest);
+  await check(missing, other, 404);
+
+  const orders = new DatabaseSync(join(dir, "orders.db"));
+  try {
+    orders
+      .prepare("UPDATE Orders SET ExpiresAt = 0 WHERE AccountId IS NOT NULL")
+      .run();
+  } finally {
+    orders.close();
+  }
+  await check(owned.orderId, owner, 404);
+  await check(owned.orderId, other, 404);
+  await check(guest.orderId, other, 200, guest);
+});
