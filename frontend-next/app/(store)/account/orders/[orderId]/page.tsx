@@ -12,7 +12,7 @@ export default async function OrderDetailsPage({
       <OrderDetails orderId={orderId} />
       <Link
         href="/account/orders"
-        className="mt-6 inline-flex min-h-11 items-center text-sm font-medium text-[#765341] underline underline-offset-4 hover:text-[#4f382d]"
+        className="mt-6 inline-flex min-h-11 items-center text-sm font-medium text-[#765341] underline underline-offset-4 hover:text-[#4f382d] print:hidden"
       >
         ← Back to orders
       </Link>
