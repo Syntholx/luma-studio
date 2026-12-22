@@ -1,9 +1,10 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { getOrderDetails } from "@/services/orders.ts";
 import type { OrderConfirmation } from "@/types/orders.ts";
 import { OrderDetails } from "@/components/OrderDetails.tsx";
+import userEvent from "@testing-library/user-event";
 import {
   OrderUnauthorizedError,
   OrderNotFoundError,
@@ -16,6 +17,9 @@ vi.mock("@/services/orders.ts", async (importOriginal) => {
     ...actual,
     getOrderDetails: vi.fn(),
   };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 const order: OrderConfirmation = {
   orderId: "DEMO",
@@ -86,6 +90,9 @@ test("displays a sign-in message when the user is unauthorized", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Please sign in to view this order",
   );
+  expect(
+    screen.queryByRole("button", { name: "Print order" }),
+  ).not.toBeInTheDocument();
 });
 
 test("displays an error message when the order is not found", async () => {
@@ -96,6 +103,9 @@ test("displays an error message when the order is not found", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Order not found or no longer available.",
   );
+  expect(
+    screen.queryByRole("button", { name: "Print order" }),
+  ).not.toBeInTheDocument();
 });
 test("displays an error message when the network request fails", async () => {
   vi.mocked(getOrderDetails).mockRejectedValueOnce(new Error("Network error"));
@@ -103,6 +113,9 @@ test("displays an error message when the network request fails", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not load order details. Try again later.",
   );
+  expect(
+    screen.queryByRole("button", { name: "Print order" }),
+  ).not.toBeInTheDocument();
 });
 test("shows a loading message when the order is loading", async () => {
   let finishRequest!: (order: OrderConfirmation) => void;
@@ -113,10 +126,24 @@ test("shows a loading message when the order is loading", async () => {
   vi.mocked(getOrderDetails).mockReturnValueOnce(pendingOrder);
   render(<OrderDetails orderId={order.orderId} />);
   expect(screen.getByText("Loading order details...")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Print order" }),
+  ).not.toBeInTheDocument();
   expect(getOrderDetails).toHaveBeenCalledWith("DEMO");
   finishRequest(order);
   expect(await screen.findByText("Demo-001")).toBeInTheDocument();
   expect(
     screen.queryByText("Loading order details..."),
   ).not.toBeInTheDocument();
+});
+test("prints the order when the print button is clicked", async () => {
+  vi.mocked(getOrderDetails).mockResolvedValueOnce(order);
+  const user = userEvent.setup();
+  const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+  render(<OrderDetails orderId={"DEMO"} />);
+  expect(
+    await screen.findByRole("button", { name: "Print order" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Print order" }));
+  expect(printSpy).toHaveBeenCalledTimes(1);
 });
