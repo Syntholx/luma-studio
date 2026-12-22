@@ -4,6 +4,38 @@ export default function Changelog() {
       <h1 className="mb-8 text-[28px] font-semibold">What's new</h1>
       <div className="divide-y divide-[#e5ddd3]">
         <article className="py-6 first:pt-0 last:pb-0">
+          <time className="block text-sm text-[#6b6259]">22 December 2026</time>
+          <h2 className="mt-2 text-xl font-semibold">
+            Order details and printing
+          </h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+            <li>
+              Customers can now open individual orders from their Order history
+              to view purchased items, quantities, prices and delivery details.
+            </li>
+            <li>
+              A new Print order button allows customers to print their order
+              confirmation or save it as a PDF.
+            </li>
+            <li>
+              Administrators can now view detailed information about both guest
+              and registered customer orders.
+            </li>
+            <li>
+              New visual badges help administrators distinguish between Guest
+              order and Registered customer.
+            </li>
+            <li>
+              Search, sorting and pagination settings are preserved when
+              administrators return to the orders list.
+            </li>
+            <li>
+              Order details are protected by access checks to ensure customers
+              can only view their own orders.
+            </li>
+          </ul>
+        </article>
+        <article className="py-6 first:pt-0 last:pb-0">
           <time className="block text-sm text-[#6b6259]">19 December 2026</time>
           <h2 className="mt-2 text-xl font-semibold">
             Store improvements and admin panel updates
