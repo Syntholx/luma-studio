@@ -18,7 +18,14 @@ The API validates the order and calculates prices and delivery. The checkout cle
 
 ## Product roadmap
 
-**Live release — [v1.1.0](https://github.com/Syntholx/luma-studio/releases/tag/v1.1.0), 19 December 2026.** The public demo includes all six changes below. The [previous release](https://github.com/Syntholx/luma-studio/tree/v1.0.0) introduced the baseline for customer accounts, saved addresses, printable order history and the read-only admin panel.
+**Live release — [v1.2.0](https://github.com/Syntholx/luma-studio/releases/tag/v1.2.0), 22 December 2026.**
+
+- [x] [Check access and expiration before returning order details](https://github.com/Syntholx/luma-studio/issues/14) ([PR #75](https://github.com/Syntholx/luma-studio/pull/75)).
+- [x] [Open order details from account history](https://github.com/Syntholx/luma-studio/issues/15) ([PR #75](https://github.com/Syntholx/luma-studio/pull/75)).
+- [x] [Review guest and customer orders and preserve the admin table view](https://github.com/Syntholx/luma-studio/issues/16) ([PR #76](https://github.com/Syntholx/luma-studio/pull/76)).
+- [x] [Print an order confirmation or save it as a PDF](https://github.com/Syntholx/luma-studio/issues/17) ([PR #77](https://github.com/Syntholx/luma-studio/pull/77)).
+
+**[v1.1.0](https://github.com/Syntholx/luma-studio/releases/tag/v1.1.0), 19 December 2026.** The [v1.0.0 baseline](https://github.com/Syntholx/luma-studio/tree/v1.0.0) introduced customer accounts, saved addresses, printable order history and the read-only admin panel.
 
 - [x] [Filter users by role and email](https://github.com/Syntholx/luma-studio/issues/69) ([PR #9](https://github.com/Syntholx/luma-studio/pull/9)).
 - [x] [Find orders by order number](https://github.com/Syntholx/luma-studio/issues/10) ([PR #68](https://github.com/Syntholx/luma-studio/pull/68)).
@@ -31,7 +38,6 @@ In v1.1.0, customers see an annual order number such as `2026-000001` at checkou
 
 | Target | Planned features |
 | --- | --- |
-| [v1.2.0](https://github.com/Syntholx/luma-studio/milestone/2) | Order details for customers and administrators |
 | v1.3.0 | Persistent orders, fulfilment status and demo tracking |
 | v1.4.0 | Customer profiles, multiple addresses and account security |
 | v1.5.0 | Wishlists, product discovery and image galleries |
