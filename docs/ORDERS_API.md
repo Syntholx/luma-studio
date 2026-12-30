@@ -6,9 +6,11 @@ The Next.js checkout endpoint accepts simulated orders only.
 
 Demo orders do not trigger payments, stock reservations, email, invoicing or real shipping. Do not enter real personal data. Order emails must use a fictional domain ending in `.test`, `.invalid` or `.example`, such as `user@example.test`.
 
-SQLite stores the confirmation, a fingerprint of the normalized request, the idempotency key, the expiry time and an optional account ID. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
+SQLite stores the confirmation, a fingerprint of the normalized request, the idempotency key, separate expiry times and an optional account ID. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
 
-Orders expire after 24 hours. Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The demo does not create order backups. There is no public order lookup or listing endpoint.
+Orders expire 30 days after creation. Idempotency keys expire after 24 hours. Expiring an idempotency key does not delete the associated order. The same retention periods apply to both guest orders and orders placed by registered users.
+
+Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The demo does not create order backups. There is no public order lookup or listing endpoint.
 
 ## Account history
 
@@ -58,7 +60,7 @@ A new order returns `201 application/json`. A replay returns `200 application/js
   "orderId": "31bdcd4b-1e4b-46c5-9d8b-1baaa1c61f40",
   "orderNumber": "2026-000001",
   "createdAt": "2026-11-16T20:00:00+00:00",
-  "expiresAt": "2026-11-17T20:00:00+00:00",
+  "expiresAt": "2026-12-16T20:00:00+00:00",
   "isDemo": true,
   "currency": "EUR",
   "items": [{
@@ -86,7 +88,7 @@ The example ID is illustrative. The confirmation reflects prices at creation tim
 
 New orders use an internal UUID (`orderId`) and a display string (`orderNumber`). Show the display string in checkout, search results, history and printouts. Legacy confirmations without a number fall back to their original `DEMO-` ID, including on replay.
 
-The server increments `OrderCounters.LastNumber` for the UTC year and inserts the order into `Orders` in the same SQLite transaction. The sequence starts at 1 each year, padded to at least six digits. The unique index `IX_Orders_OrderNumber` covers the number in `ResponseJson`. Retries within the retention window reuse the original number. Cleanup removes expired orders and preserves the counters.
+The server increments `OrderCounters.LastNumber` for the UTC year and inserts the order into `Orders` in the same SQLite transaction. The sequence starts at 1 each year, padded to at least six digits. The unique index `IX_Orders_OrderNumber` covers the number in `ResponseJson`. Retries within the 24-hour key lifetime reuse the original number. Cleanup removes expired orders and preserves the counters.
 
 ## Account ownership
 
@@ -118,7 +120,7 @@ An oversized request may return 413 and an unsupported content type may return 4
 3. Network failures, timeouts and 500 responses do not prove that the order was not saved. Keep the key and snapshot, and retry unchanged under the same session state. Aborting a request does not undo a server write.
 4. Do not automatically generate a new key after an idempotency conflict, or allow editing while the result is still uncertain. For a definite validation error, the user can correct the order and make a new attempt. After a 429, respect `Retry-After`.
 5. Show confirmation and empty the cart only after a validated 200 or 201 response. Do not clear the cart merely because the request finished.
-6. Do not retry indefinitely: after expiry, the old key can create a new order. The current pending attempt lives in the checkout component; restoring the local cart after a page reload does not restore that attempt.
+6. Do not retry indefinitely: after 24 hours, the old key can create a new order. The current pending attempt lives in the checkout component; restoring the local cart after a page reload does not restore that attempt.
 
 An idempotency key is not a login credential or an authorization mechanism. Do not publish it.
 
