@@ -11,7 +11,7 @@ A responsive jewellery storefront built with React, TypeScript and Tailwind CSS,
 - Select a product variant and quantity. Unavailable variants cannot be purchased.
 - Add items to the cart, change quantities and reload the page. The cart is saved in the browser.
 - Place a guest order in EUR using fictional details, such as `user@example.test`. Choose a pickup point (e.g. `ABC123`) or courier delivery. No real payments or fulfilment take place.
-- [Create an account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 24 hours, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
+- [Create an account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 30 days, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
 - In **My Account**, enter a fictional street address, postal code and city, then select **Save address**. The summary updates each time you save. The address persists after refresh.
 
 The API validates the order and calculates prices and delivery. The checkout clears the cart only after a confirmed success. When a request has an uncertain outcome, retrying in the same checkout view reuses the order data and idempotency key.
@@ -52,7 +52,7 @@ Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for 
 ## Architecture and current status
 
 - **Frontend:** React, TypeScript, Tailwind CSS and Next.js App Router. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
-- **Backend:** Node.js 24, Next.js Route Handlers, Prisma and SQLite. Demo orders expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
+- **Backend:** Node.js 24, Next.js Route Handlers, Prisma and SQLite. Demo orders expire after 30 days. Checkout retry keys expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
 - **Accounts:** Registration, sign-in, session restoration and sign-out are live on the public storefront. The API uses the signed-in session to determine which orders appear in the account history. Saved addresses are scoped to the signed-in account in SQLite.
 
 ## Repository map

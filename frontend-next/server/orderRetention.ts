@@ -1,0 +1,3 @@
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+export const IDEMPOTENCY_KEY_RETENTION_MS = DAY_IN_MS;
+export const ORDER_RETENTION_MS = DAY_IN_MS * 30;

@@ -296,15 +296,21 @@ test("replaying a legacy order preserves its ID without allocating a number", as
   const created = await server.call("orders", "POST", order, key);
   assert.equal(created.status, 201);
   const legacy = await created.json();
+  const originalId = legacy.orderId;
   legacy.orderId = "DEMO-" + randomUUID().replaceAll("-", "");
   delete legacy.orderNumber;
 
   const db = new DatabaseSync(join(dir, "orders.db"));
   try {
-    const updated = db
-      .prepare("UPDATE Orders SET ResponseJson = ? WHERE IdempotencyKey = ?")
-      .run(JSON.stringify(legacy), key["Idempotency-Key"]);
-    assert.equal(updated.changes, 1);
+    db.exec("BEGIN; PRAGMA defer_foreign_keys=ON");
+    db.prepare(
+      "UPDATE Orders SET OrderId=?, ResponseJson=? WHERE OrderId=?",
+    ).run(legacy.orderId, JSON.stringify(legacy), originalId);
+    db.prepare("UPDATE IdempotencyKeys SET OrderId=? WHERE OrderId=?").run(
+      legacy.orderId,
+      originalId,
+    );
+    db.exec("COMMIT");
   } finally {
     db.close();
   }
@@ -427,4 +433,115 @@ test("restricts order details to the owner and administrators until expiry", asy
   await check(owned.orderId, owner, 404);
   await check(owned.orderId, other, 404);
   await check(guest.orderId, other, 200, { ...guest, isGuest: true });
+});
+
+test("migration preserves guest and account orders, IDs and original deadlines across restarts", async (t) => {
+  const { dir, start } = await createFixture(t);
+  const db = new DatabaseSync(join(dir, "orders.db"));
+  try {
+    db.exec(`CREATE TABLE Orders (IdempotencyKey TEXT PRIMARY KEY, RequestHash TEXT NOT NULL,
+    ResponseJson TEXT NOT NULL, ExpiresAt INTEGER NOT NULL, AccountId TEXT)`);
+    const createdAt = "2026-06-01T10:00:00.123Z";
+    const retryDeadline = Date.parse("2026-06-02T10:00:00.123Z");
+    const expiresAt = "2026-07-01T10:00:00.123Z";
+    for (const [id, owner] of [
+      ["guest", null],
+      ["owned", "account"],
+    ]) {
+      const json = JSON.stringify({
+        orderId: id,
+        createdAt,
+        expiresAt: new Date(retryDeadline).toISOString(),
+      });
+      db.prepare("INSERT INTO Orders VALUES (?,?,?,?,?)").run(
+        id,
+        "hash",
+        json,
+        retryDeadline,
+        owner,
+      );
+    }
+    async function boot(time: string) {
+      const { call } = await start(time);
+      assert.equal((await call("account/orders")).status, 401);
+    }
+    await boot("2026-06-01T18:00:00Z");
+    const rows = db.prepare("SELECT * FROM Orders ORDER BY OrderId").all();
+    assert.deepEqual(
+      rows.map((r) => [r.OrderId, r.AccountId]),
+      [
+        ["guest", null],
+        ["owned", "account"],
+      ],
+    );
+    for (const row of rows) {
+      assert.equal(row.ExpiresAt, Date.parse(expiresAt));
+      assert.deepEqual(JSON.parse(String(row.ResponseJson)), {
+        orderId: row.OrderId,
+        createdAt,
+        expiresAt,
+      });
+    }
+    assert.deepEqual(
+      db
+        .prepare("SELECT * FROM IdempotencyKeys ORDER BY OrderId")
+        .all()
+        .map((r) => [r.IdempotencyKey, r.RequestHash, r.OrderId, r.ExpiresAt]),
+      ["guest", "owned"].map((id) => [id, "hash", id, retryDeadline]),
+    );
+    assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+    await boot("2026-06-02T10:01:00Z");
+    assert.deepEqual(db.prepare("SELECT * FROM IdempotencyKeys").all(), []);
+    assert.deepEqual(
+      db.prepare("SELECT * FROM Orders ORDER BY OrderId").all(),
+      rows,
+    );
+    await boot("2026-07-01T10:01:00Z");
+    assert.deepEqual(db.prepare("SELECT * FROM Orders").all(), []);
+  } finally {
+    db.close();
+  }
+});
+
+test("reusing an expired key creates a new order and keeps the original in account history", async (t) => {
+  const { start } = await createFixture(t);
+  const { call } = await start("2026-06-01T10:00:00Z");
+  const credentials = {
+    email: "retry@example.test",
+    password: "a long demo password",
+  };
+  const registered = await call("auth/register", "POST", credentials);
+  const key = randomUUID();
+  const first = await call("orders", "POST", order, {
+    cookie: registered.headers.get("set-cookie")!.split(";")[0],
+    "Idempotency-Key": key,
+  });
+  assert.equal(first.status, 201);
+  const original = await first.json();
+  assert.equal(
+    Date.parse(original.expiresAt) - Date.parse(original.createdAt),
+    30 * 86400000,
+  );
+  const next = await start("2026-06-02T10:01:00Z");
+  const login = await next.call("auth/login", "POST", credentials);
+  const auth = { cookie: login.headers.get("set-cookie")!.split(";")[0] };
+  const second = await next.call("orders", "POST", order, {
+    ...auth,
+    "Idempotency-Key": key,
+  });
+  assert.equal(second.status, 201);
+  const latest = await second.json();
+  assert.notEqual(latest.orderId, original.orderId);
+  const history = await next.call("account/orders", "GET", undefined, auth);
+  assert.deepEqual(
+    (await history.json()).map((r: { orderId: string }) => r.orderId),
+    [latest.orderId, original.orderId],
+  );
+  const details = await next.call(
+    "orders/" + original.orderId,
+    "GET",
+    undefined,
+    auth,
+  );
+  assert.deepEqual(await details.json(), original);
 });

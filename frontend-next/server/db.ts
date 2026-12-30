@@ -1,7 +1,7 @@
 ﻿import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-
+import { migrateOrders } from "./migrateOrders.ts";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "./generated/prisma/client.ts";
 
@@ -74,10 +74,6 @@ CREATE TABLE IF NOT EXISTS OrderCounters
 );
 
     CREATE TABLE IF NOT EXISTS Orders (IdempotencyKey TEXT PRIMARY KEY, RequestHash TEXT NOT NULL, ResponseJson TEXT NOT NULL, ExpiresAt INTEGER NOT NULL, AccountId TEXT);
-    CREATE INDEX IF NOT EXISTS IX_Orders_ExpiresAt ON Orders(ExpiresAt);
-CREATE UNIQUE INDEX IF NOT EXISTS IX_Orders_OrderNumber
-    ON Orders (json_extract(ResponseJson, '$.orderNumber'));
-
 DROP INDEX IF EXISTS IX_DemoOrders_ExpiresAt;
 `);
   if (
@@ -88,6 +84,12 @@ DROP INDEX IF EXISTS IX_DemoOrders_ExpiresAt;
   ) {
     orderDb.exec("ALTER TABLE Orders ADD COLUMN AccountId TEXT");
   }
+  migrateOrders(orderDb);
+  orderDb.exec(`
+    CREATE INDEX IF NOT EXISTS IX_Orders_ExpiresAt ON Orders(ExpiresAt);
+    CREATE UNIQUE INDEX IF NOT EXISTS IX_Orders_OrderNumber
+      ON Orders (json_extract(ResponseJson, '$.orderNumber'));
+  `);
 });
 function renameTableIfNeeded(
   db: DatabaseSync,

@@ -1,3 +1,7 @@
+import {
+  IDEMPOTENCY_KEY_RETENTION_MS,
+  ORDER_RETENTION_MS,
+} from "./orderRetention.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { products } from "./catalog.ts";
 import { current } from "./accounts.ts";
@@ -104,7 +108,7 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
   const totalPrice = items.reduce((sum, line) => sum + line.lineTotal, 0);
   const pickup = request.deliveryMethodId === "pickup";
   const deliveryPrice = totalPrice >= 200 ? 0 : pickup ? 9.99 : 14.99;
-  const expires = now + 86400000;
+  const expires = now + ORDER_RETENTION_MS;
   return {
     errors,
     expires,
@@ -126,11 +130,18 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
   };
 }
 
-const purge = orderDb.prepare("DELETE FROM Orders WHERE ExpiresAt<=?");
-purge.run(Date.now());
+const purgeKeys = orderDb.prepare(
+  "DELETE FROM IdempotencyKeys WHERE ExpiresAt<=?",
+);
+const purgeOrders = orderDb.prepare("DELETE FROM Orders WHERE ExpiresAt<=?");
+function purge(now: number) {
+  purgeKeys.run(now);
+  purgeOrders.run(now);
+}
+purge(Date.now());
 setInterval(() => {
   try {
-    purge.run(Date.now());
+    purge(Date.now());
   } catch {
     console.error("Order retention cleanup failed.");
   }
@@ -162,10 +173,10 @@ export async function placeOrder(req: Request) {
   const hash = fingerprint(request);
   const result = transaction(orderDb, () => {
     const now = Date.now();
-    purge.run(now);
+    purge(now);
     const old = orderDb
       .prepare(
-        "SELECT RequestHash,AccountId,ResponseJson FROM Orders WHERE IdempotencyKey=?",
+        "SELECT RequestHash,AccountId,ResponseJson FROM IdempotencyKeys JOIN Orders USING (OrderId) WHERE IdempotencyKey=?",
       )
       .get(key);
     if (old) {
@@ -190,10 +201,19 @@ export async function placeOrder(req: Request) {
     };
     orderDb
       .prepare(
-        "INSERT INTO Orders(IdempotencyKey,RequestHash,ResponseJson,ExpiresAt,AccountId) VALUES (?,?,?,?,?)",
+        "INSERT INTO Orders(OrderId,ResponseJson,ExpiresAt,AccountId) VALUES (?,?,?,?)",
       )
-
-      .run(key, hash, JSON.stringify(savedConfirmation), expires, owner);
+      .run(
+        confirmation.orderId,
+        JSON.stringify(savedConfirmation),
+        expires,
+        owner,
+      );
+    orderDb
+      .prepare(
+        "INSERT INTO IdempotencyKeys(IdempotencyKey,RequestHash,OrderId,ExpiresAt) VALUES (?,?,?,?)",
+      )
+      .run(key, hash, confirmation.orderId, now + IDEMPOTENCY_KEY_RETENTION_MS);
 
     return { kind: "created", confirmation: savedConfirmation } as const;
   });
@@ -265,7 +285,7 @@ export async function getOrderDetails(req: Request, orderId: string) {
   const row = orderDb
     .prepare(
       `SELECT ResponseJson, AccountId FROM Orders
-       WHERE json_extract(ResponseJson, '$.orderId') = ?
+       WHERE OrderId = ?
          AND (AccountId = ? OR ? = 1)
          AND ExpiresAt > ?`,
     )
