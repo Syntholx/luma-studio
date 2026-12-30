@@ -51,6 +51,12 @@ Customers can read their own active orders. Administrators can read any active o
 
 Pickup costs EUR 9.99 and courier costs EUR 14.99. Both are free when the product subtotal is **at least EUR 200**. Line prices use the selected variant price. The server returns JSON numbers; the frontend formats them as currency.
 
+## Purchase snapshot
+
+At checkout the server reads the current catalogue and calculates line totals, subtotal, delivery and grand total in integer cents. The API still returns amounts in EUR. The order and its retry key are saved in one transaction.
+
+`Orders.ResponseJson` records the purchased product and variant IDs, name, size, quantity, unit price, line total, delivery details and totals. History and details read these saved values even if the product is renamed, repriced or removed. A matching retry within 24 hours returns the saved confirmation before checking the current catalogue. A new purchase uses current prices and availability.
+
 ## Success
 
 A new order returns `201 application/json`. A replay returns `200 application/json` with the original confirmation, including the original ID and timestamps. Both use `Cache-Control: no-store`. The `Idempotency-Replayed` header is `false` on creation and `true` on replay. There is no `Location` header.
