@@ -4,6 +4,16 @@ The public gateway sends HTTPS traffic to the Luma Caddy service on port 8080. C
 
 Build both images from the same commit using `docker compose -f deploy/compose.yaml build`. The app image runs the production build and HTTP tests with temporary databases. Keep the existing Compose project name, account feature flag, SQLite paths and named order-data volume. Back up the databases before switching, record the previous image IDs and retain both images for rollback.
 
+## Order migration for v1.3.0
+
+This upgrade starts from v1.2.0. The first database initialization migrates the orders in a transaction. Rehearse on isolated copies before switching the public demo.
+
+1. Record both SQLite paths, volume, permissions, Compose configuration and image IDs. Pause writes, stop the old API and use SQLite backup to copy both databases to a private location outside the volume. Keep the originals for [rollback](#rollback). Check that `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows.
+2. On working copies, record the order IDs from `ResponseJson`, owners (including guests), order numbers, creation times, original key deadlines and annual counters. Start the new API against the copies and request order history. If migration fails, inspect the error before retrying.
+3. Check `Orders.OrderId`, owners and counters against the snapshot. Order expiry in both the row and confirmation follows the [retention policy](../docs/ORDERS_API.md#scope-and-retention) from creation, not migration time. Keys keep their original deadlines in `IdempotencyKeys`. Allow for cleanup of expired rows. Already deleted orders cannot be recovered by migration.
+4. Repeat both SQLite checks. Verify the expiry indexes on both tables, the unique order number index and the key table's order ID index. Restart and check history and order details. On the copies, verify that a retry within the window returns the same order and that removing the key leaves the order intact.
+5. With traffic paused, repeat the upgrade on the current backed-up volume using both images from the same commit. Check sign-in, customer history, admin access and guest checkout with fictional details before reopening traffic. The old API expects retry columns in `Orders`, so an image-only rollback is unsafe.
+
 ## SQLite migration for v1.1.0
 
 The public store must stay in demo mode. The supplied Compose file omits `DEMO_MODE`, so the API defaults to simulated checkout. An explicit `DEMO_MODE=false` in the API container disables checkout. Setting a variable in the host shell alone does not pass it into the container.

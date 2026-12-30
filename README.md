@@ -11,12 +11,16 @@ A responsive jewellery storefront built with React, TypeScript and Tailwind CSS,
 - Select a product variant and quantity. Unavailable variants cannot be purchased.
 - Add items to the cart, change quantities and reload the page. The cart is saved in the browser.
 - Place a guest order in EUR using fictional details, such as `user@example.test`. Choose a pickup point (e.g. `ABC123`) or courier delivery. No real payments or fulfilment take place.
-- [Create an account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 30 days, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
+- [Create an account](https://luma.szymon-michalek.dev/register) with a fictional email address and a password unique to this demo. Sign in, place an order and open **My Account** to see your orders from the past 24 hours in the live v1.2.0 demo, including items, sizes, quantities and totals. Guest orders stay separate even if you enter the same email address.
 - In **My Account**, enter a fictional street address, postal code and city, then select **Save address**. The summary updates each time you save. The address persists after refresh.
 
 The API validates the order and calculates prices and delivery. The checkout clears the cart only after a confirmed success. When a request has an uncertain outcome, retrying in the same checkout view reuses the order data and idempotency key.
 
 ## Product roadmap
+
+**v1.3.0 in development** — the following change is on `main` and awaits deployment.
+
+- [x] [Keep order history for 30 days and retry keys for 24 hours](https://github.com/Syntholx/luma-studio/issues/18) ([PR #78](https://github.com/Syntholx/luma-studio/pull/78)).
 
 **Live release — [v1.2.0](https://github.com/Syntholx/luma-studio/releases/tag/v1.2.0), 22 December 2026.**
 
@@ -38,7 +42,7 @@ In v1.1.0, customers see an annual order number such as `2026-000001` at checkou
 
 | Target | Planned features |
 | --- | --- |
-| v1.3.0 | Persistent orders, fulfilment status and demo tracking |
+| v1.3.0 | Purchase snapshots, fulfilment status and demo tracking |
 | v1.4.0 | Customer profiles, multiple addresses and account security |
 | v1.5.0 | Wishlists, product discovery and image galleries |
 | v1.6.0 | Product catalogue management and image uploads |
@@ -52,7 +56,7 @@ Follow the [milestones](https://github.com/Syntholx/luma-studio/milestones) for 
 ## Architecture and current status
 
 - **Frontend:** React, TypeScript, Tailwind CSS and Next.js App Router. Includes catalogue loading, error and empty states, image fallbacks and responsive controls.
-- **Backend:** Node.js 24, Next.js Route Handlers, Prisma and SQLite. Demo orders expire after 30 days. Checkout retry keys expire after 24 hours. The public demo runs on a VPS behind Caddy with Docker Compose.
+- **Backend:** Node.js 24, Next.js Route Handlers, Prisma and SQLite. See the [retention policy on main](docs/ORDERS_API.md#scope-and-retention). The public demo runs on a VPS behind Caddy with Docker Compose.
 - **Accounts:** Registration, sign-in, session restoration and sign-out are live on the public storefront. The API uses the signed-in session to determine which orders appear in the account history. Saved addresses are scoped to the signed-in account in SQLite.
 
 ## Repository map
@@ -87,7 +91,7 @@ Open the localhost URL printed by Next.js. The storefront and API share a port. 
 
 The public site is a demonstration store. Use fictional data. With `DEMO_MODE` unset or set to `true`, the storefront displays a notice above the navigation and checkout simulates purchases. Set `DEMO_MODE=false` in `frontend-next/.env.local` and restart the server to test unavailable checkout. The banner disappears and order submission returns HTTP 503. Neither setting enables real payments or shipping.
 
-Before starting v1.1.0 against an existing database, follow the [backup and migration steps](deploy/README.md#sqlite-migration-for-v110).
+Before opening an existing database with this branch, follow the [order migration guide](deploy/README.md#order-migration-for-v130).
 
 ## Checks and documentation
 
@@ -98,7 +102,7 @@ npm run build
 npm run test:http
 ```
 
-Frontend tests use Vitest and Testing Library. API tests cover catalogue responses, concurrent checkouts, annual counters, retries, legacy confirmations and account sessions with isolated test databases.
+Frontend tests use Vitest and Testing Library. API tests cover catalogue responses, concurrent checkouts, annual counters, migration, key expiry, retries, legacy confirmations and account sessions with isolated test databases.
 
 - [Catalogue API](docs/API.md)
 - [Order API contract](docs/ORDERS_API.md)

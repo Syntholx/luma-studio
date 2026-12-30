@@ -6,11 +6,11 @@ The Next.js checkout endpoint accepts simulated orders only.
 
 Demo orders do not trigger payments, stock reservations, email, invoicing or real shipping. Do not enter real personal data. Order emails must use a fictional domain ending in `.test`, `.invalid` or `.example`, such as `user@example.test`.
 
-SQLite stores the confirmation, a fingerprint of the normalized request, the idempotency key, separate expiry times and an optional account ID. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
+On `main` (target v1.3.0), SQLite stores the confirmation, stable order ID, expiry and optional account ID in `Orders`. Each row in `IdempotencyKeys` links a retry key and request fingerprint to an order by `OrderId` and has its own expiry. Deleting an order also removes its keys through `ON DELETE CASCADE`. The order record does not store or return the submitted name or email as separate fields; both contribute to the request fingerprint.
 
 Orders expire 30 days after creation. Idempotency keys expire after 24 hours. Expiring an idempotency key does not delete the associated order. The same retention periods apply to both guest orders and orders placed by registered users.
 
-Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The demo does not create order backups. There is no public order lookup or listing endpoint.
+Expired records are removed at startup, before a write and every minute while the API is running. SQLite secure deletion is enabled, but this does not remove external backups. The API does not create automatic backups. See the [migration guide](../deploy/README.md#order-migration-for-v130) for manual backups. There is no public order lookup or listing endpoint.
 
 ## Account history
 
