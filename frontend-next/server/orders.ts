@@ -1,3 +1,4 @@
+import { fulfilment } from "./orderStatus.ts";
 import {
   IDEMPOTENCY_KEY_RETENTION_MS,
   ORDER_RETENTION_MS,
@@ -248,7 +249,7 @@ export async function getOrders(req: Request) {
   if (!account) return new Response(null, { status: 401 });
   const rows = orderDb
     .prepare(
-      "SELECT ResponseJson FROM Orders WHERE AccountId=? AND ExpiresAt>? ORDER BY ExpiresAt DESC,rowid DESC",
+      `SELECT ResponseJson, COALESCE((SELECT Status FROM OrderStatusEvents WHERE OrderId=Orders.OrderId ORDER BY EventId DESC LIMIT 1), 'Pending') AS Status FROM Orders WHERE AccountId=? AND ExpiresAt>? ORDER BY ExpiresAt DESC,rowid DESC`,
     )
     .all(account.Id, Date.now());
   return Response.json(
@@ -257,6 +258,7 @@ export async function getOrders(req: Request) {
         JSON.parse(String(row.ResponseJson));
       return {
         orderId,
+        status: row.Status,
         createdAt,
         currency,
         grandTotal,
@@ -298,7 +300,13 @@ export async function getOrderDetails(req: Request, orderId: string) {
     .get(orderId, account.Id, Number(account.IsAdmin), Date.now());
   if (!row) return new Response(null, { status: 404 });
   const data = JSON.parse(String(row.ResponseJson));
-  return Response.json(
-    account.IsAdmin ? { ...data, isGuest: row.AccountId === null } : data,
-  );
+  const state = fulfilment(orderId, data.createdAt);
+  return Response.json({
+    ...data,
+    status: state.status,
+    statusHistory: state.statusHistory,
+    ...(account.IsAdmin
+      ? { isGuest: row.AccountId === null, nextStatus: state.nextStatus }
+      : {}),
+  });
 }

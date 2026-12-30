@@ -362,6 +362,14 @@ test("assigns distinct order numbers to concurrent checkouts", async (t) => {
   assert.deepEqual(orderNumbers.sort(), ["2026-000001", "2026-000002"]);
 });
 
+function pending<T extends { createdAt: string }>(confirmation: T) {
+  return {
+    ...confirmation,
+    status: "Pending",
+    statusHistory: [{ status: "Pending", changedAt: confirmation.createdAt }],
+  };
+}
+
 test("restricts order details to the owner and administrators until expiry", async (t) => {
   const { dir, start } = await createFixture(t);
   const { call } = await start();
@@ -401,8 +409,8 @@ test("restricts order details to the owner and administrators until expiry", asy
 
   const owner = await register("owner@example.test");
   const other = await register("other@example.test");
-  const owned = await place(owner);
-  const guest = await place();
+  const owned = pending(await place(owner));
+  const guest = pending(await place());
   const missing = randomUUID();
   await check(owned.orderId, {}, 401);
   await check(owned.orderId, owner, 200, owned);
@@ -418,8 +426,16 @@ test("restricts order details to the owner and administrators until expiry", asy
   } finally {
     accounts.close();
   }
-  await check(owned.orderId, other, 200, { ...owned, isGuest: false });
-  await check(guest.orderId, other, 200, { ...guest, isGuest: true });
+  await check(owned.orderId, other, 200, {
+    ...owned,
+    nextStatus: "Processing",
+    isGuest: false,
+  });
+  await check(guest.orderId, other, 200, {
+    ...guest,
+    nextStatus: "Processing",
+    isGuest: true,
+  });
   await check(missing, other, 404);
 
   const orders = new DatabaseSync(join(dir, "orders.db"));
@@ -432,7 +448,11 @@ test("restricts order details to the owner and administrators until expiry", asy
   }
   await check(owned.orderId, owner, 404);
   await check(owned.orderId, other, 404);
-  await check(guest.orderId, other, 200, { ...guest, isGuest: true });
+  await check(guest.orderId, other, 200, {
+    ...guest,
+    nextStatus: "Processing",
+    isGuest: true,
+  });
 });
 
 test("migration preserves guest and account orders, IDs and original deadlines across restarts", async (t) => {
@@ -543,5 +563,153 @@ test("reusing an expired key creates a new order and keeps the original in accou
     undefined,
     auth,
   );
-  assert.deepEqual(await details.json(), original);
+  assert.deepEqual(await details.json(), pending(original));
+});
+
+test("only admins can advance fulfilment once per stage, with a durable audit trail", async (t) => {
+  const { dir, start } = await createFixture(t);
+  const { call } = await start();
+  async function register(email: string) {
+    const res = await call("auth/register", "POST", {
+      email,
+      password: "a long demo password",
+    });
+    assert.equal(res.status, 201);
+    return { cookie: res.headers.get("set-cookie")!.split(";")[0] };
+  }
+  const customer = await register("customer@example.test");
+  const admin = await register("admin@example.test");
+  const accounts = new DatabaseSync(join(dir, "accounts.db"));
+  let actor;
+  try {
+    actor = accounts
+      .prepare("UPDATE Accounts SET IsAdmin=1 WHERE Email=? RETURNING Id")
+      .get("admin@example.test")?.Id;
+    assert.ok(actor);
+  } finally {
+    accounts.close();
+  }
+  const key = { "Idempotency-Key": randomUUID(), ...customer };
+  const created = await call("orders", "POST", order, key);
+  assert.equal(created.status, 201);
+  const confirmation = await created.json();
+  const id = confirmation.orderId;
+  const patch = (
+    expectedStatus: string,
+    status: string,
+    auth: Record<string, string> = admin,
+    orderId = id,
+  ) =>
+    call(
+      "admin/orders/" + orderId + "/status",
+      "PATCH",
+      { expectedStatus, status, actorId: "ignored" },
+      auth,
+    );
+  async function rejected(res: Response, status: number, code: string) {
+    assert.equal(res.status, status);
+    assert.equal((await res.json()).code, code);
+  }
+  await rejected(
+    await patch("Pending", "Processing", {}),
+    401,
+    "not_authenticated",
+  );
+  await rejected(
+    await patch("Pending", "Processing", customer),
+    403,
+    "forbidden",
+  );
+  await rejected(
+    await patch("Pending", "Processing", admin, randomUUID()),
+    404,
+    "order_not_found",
+  );
+  await rejected(await patch("Pending", "Unknown"), 400, "invalid_status");
+  await rejected(await patch("Pending", "Shipped"), 409, "invalid_transition");
+  const pair = await Promise.all([
+    patch("Pending", "Processing"),
+    patch("Pending", "Processing"),
+  ]);
+  pair.sort((a, b) => a.status - b.status);
+  assert.equal(pair[0].status, 200);
+  assert.equal((await pair[0].json()).nextStatus, "Shipped");
+  await rejected(pair[1], 409, "stale_status");
+  await rejected(
+    await patch("Processing", "Pending"),
+    409,
+    "invalid_transition",
+  );
+  const shipped = await patch("Processing", "Shipped");
+  assert.equal(shipped.status, 200);
+  const delivered = await patch("Shipped", "Delivered");
+  assert.equal(delivered.status, 200);
+  assert.equal(delivered.headers.get("cache-control"), "no-store");
+  const final = await delivered.json();
+  assert.equal(final.status, "Delivered");
+  assert.equal(final.nextStatus, null);
+  await rejected(
+    await patch("Delivered", "Delivered"),
+    409,
+    "invalid_transition",
+  );
+
+  const restarted = await start();
+  const store = new DatabaseSync(join(dir, "orders.db"));
+  try {
+    const events = store
+      .prepare(
+        "SELECT Status,ChangedAt,ActorId FROM OrderStatusEvents WHERE OrderId=? ORDER BY EventId",
+      )
+      .all(id);
+    assert.deepEqual(
+      events.map((e) => e.Status),
+      ["Processing", "Shipped", "Delivered"],
+    );
+    for (const event of events) {
+      assert.equal(event.ActorId, actor);
+      assert.ok(Number.isFinite(Date.parse(String(event.ChangedAt))));
+    }
+    const statusHistory = [
+      { status: "Pending", changedAt: confirmation.createdAt },
+      ...events.map((e) => ({ status: e.Status, changedAt: e.ChangedAt })),
+    ];
+    assert.deepEqual(final.statusHistory, statusHistory);
+    const details = await restarted.call(
+      "orders/" + id,
+      "GET",
+      undefined,
+      customer,
+    );
+    assert.deepEqual(await details.json(), {
+      ...confirmation,
+      status: "Delivered",
+      statusHistory,
+    });
+    const history = await restarted.call(
+      "account/orders",
+      "GET",
+      undefined,
+      customer,
+    );
+    assert.equal((await history.json())[0].status, "Delivered");
+    const retry = await restarted.call("orders", "POST", order, key);
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), confirmation);
+    store.prepare("UPDATE Orders SET ExpiresAt=0 WHERE OrderId=?").run(id);
+    const expired = await restarted.call(
+      "admin/orders/" + id + "/status",
+      "PATCH",
+      { expectedStatus: "Delivered", status: "Pending" },
+      admin,
+    );
+    await rejected(expired, 404, "order_not_found");
+    await placeGuestOrder(restarted);
+    assert.equal(
+      store.prepare("SELECT COUNT(*) AS n FROM OrderStatusEvents").get()?.n,
+      0,
+    );
+  } finally {
+    store.close();
+  }
 });

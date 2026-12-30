@@ -16,17 +16,51 @@ Expired records are removed at startup, before a write and every minute while th
 
 `GET /api/account/orders` uses the session cookie. A valid session receives a JSON array
 of its unexpired orders, newest first. An account with no matching orders receives an empty array.
-Each entry contains `orderId`, `orderNumber`, `createdAt`, `currency`, `grandTotal` and the original `items` array
+Each entry contains `status`, `orderId`, `orderNumber`, `createdAt`, `currency`, `grandTotal` and the original `items` array
 with the same fields as the confirmation below. Missing or invalid sessions receive 401.
 The response uses `Cache-Control: no-store`. With accounts disabled the route returns 404.
 
 ## Order details
 
-Only administrators receive the additional boolean field `isGuest`. It is true when the order has no associated account. The response omits the account ID for all callers.
+Only administrators receive `nextStatus` and the additional boolean field `isGuest`. It is true when the order has no associated account. The response omits the account ID for all callers.
 
-`GET /api/orders/{orderId}` uses the internal ID from order history. Display `orderNumber` to the customer. A successful request returns the saved checkout confirmation as JSON with status 200 and `Cache-Control: no-store`.
+`GET /api/orders/{orderId}` uses the internal ID from order history. Display `orderNumber` to the customer. A successful request returns the saved checkout confirmation plus `status` and `statusHistory` as JSON with status 200 and `Cache-Control: no-store`.
 
 Customers can read their own active orders. Administrators can read any active order, including guest orders. An absent or invalid session returns 401. Missing, expired and inaccessible orders all return 404 with an empty body. Disabling accounts also disables this route (404).
+
+## Fulfilment status
+
+The initial state is `Pending` at the order's original `createdAt`, including for existing orders. The only allowed progression is Pending → Processing → Shipped → Delivered. The final state has `nextStatus: null`. Changes simulate fulfilment and never trigger a shipment.
+
+Administrators can send `PATCH /api/admin/orders/{orderId}/status` with their session cookie and `Content-Type: application/json`. Use the internal order ID. Send the status last seen and the next status returned by the server.
+
+```json
+{ "expectedStatus": "Pending", "status": "Processing" }
+```
+
+A successful update returns HTTP 200 and the complete updated timeline in acceptance order.
+
+```json
+{
+  "status": "Processing",
+  "nextStatus": "Shipped",
+  "statusHistory": [
+    { "status": "Pending", "changedAt": "2026-12-30T10:00:00.000Z" },
+    { "status": "Processing", "changedAt": "2026-12-30T10:03:00.000Z" }
+  ]
+}
+```
+
+| HTTP | Code | Client action |
+| --- | --- | --- |
+| 400 | `invalid_status` | Check both fields and their exact spelling. |
+| 401 | `not_authenticated` | Sign in again. |
+| 403 | `forbidden` | Administrator access is required. |
+| 404 | `order_not_found` | The order is missing or expired. Disabled accounts also return 404 without a body. |
+| 409 | `stale_status` | Reload details before offering another action. |
+| 409 | `invalid_transition` | Only the immediate next stage is valid. |
+
+The server checks the current state and inserts the event in one SQLite write transaction. Each accepted change stores the server time and authenticated administrator ID in `OrderStatusEvents`. Actor IDs stay private. Deleting the order removes its events. Checkout retries still return the original purchase confirmation. Read order details for live status.
 
 ## Request
 
