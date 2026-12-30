@@ -95,7 +95,11 @@ test("history, details and retries retain the purchase after catalogue changes",
       expect(await replay.json()).toEqual(original);
       const req = new Request("http://localhost/api/account/orders");
       const details = await getOrderDetails(req, original.orderId);
-      expect(await details.json()).toEqual(original);
+      expect(await details.json()).toEqual({
+        ...original,
+        status: "Pending",
+        statusHistory: [{ status: "Pending", changedAt: original.createdAt }],
+      });
       const history = await (await getOrders(req)).json();
       expect(history).toHaveLength(2);
       expect(history).toContainEqual(

@@ -86,6 +86,15 @@ DROP INDEX IF EXISTS IX_DemoOrders_ExpiresAt;
   }
   migrateOrders(orderDb);
   orderDb.exec(`
+    CREATE TABLE IF NOT EXISTS OrderStatusEvents (
+      EventId INTEGER PRIMARY KEY,
+      OrderId TEXT NOT NULL REFERENCES Orders(OrderId) ON DELETE CASCADE,
+      Status TEXT NOT NULL CHECK (Status IN ('Processing', 'Shipped', 'Delivered')),
+      ChangedAt TEXT NOT NULL,
+      ActorId TEXT NOT NULL,
+      UNIQUE (OrderId, Status)
+    );
+    CREATE INDEX IF NOT EXISTS IX_OrderStatusEvents_OrderId ON OrderStatusEvents(OrderId, EventId);
     CREATE INDEX IF NOT EXISTS IX_Orders_ExpiresAt ON Orders(ExpiresAt);
     CREATE UNIQUE INDEX IF NOT EXISTS IX_Orders_OrderNumber
       ON Orders (json_extract(ResponseJson, '$.orderNumber'));
