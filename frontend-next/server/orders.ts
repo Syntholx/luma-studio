@@ -80,8 +80,12 @@ function fingerprint(request: ReturnType<typeof normalize>["request"]) {
     );
   return createHash("sha256").update(json).digest("hex").toUpperCase();
 }
-function price(request: ReturnType<typeof normalize>["request"], now: number) {
+function buildOrderSnapshot(
+  request: ReturnType<typeof normalize>["request"],
+  now: number,
+) {
   const errors: Errors = {};
+  let subtotalCents = 0;
   const items = request.items.flatMap(({ variantId, quantity }) => {
     const product = products.find((p) =>
       p.variants.some((v) => v.id === variantId),
@@ -93,21 +97,23 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
       ];
       return [];
     }
+    const unitCents = Math.round(variant.price * 100);
+    const lineCents = unitCents * quantity;
+    subtotalCents += lineCents;
     return [
       {
         productId: product.id,
         variantId,
         name: product.name,
         size: variant.size,
-        unitPrice: variant.price,
+        unitPrice: unitCents / 100,
         quantity,
-        lineTotal: variant.price * quantity,
+        lineTotal: lineCents / 100,
       },
     ];
   });
-  const totalPrice = items.reduce((sum, line) => sum + line.lineTotal, 0);
   const pickup = request.deliveryMethodId === "pickup";
-  const deliveryPrice = totalPrice >= 200 ? 0 : pickup ? 9.99 : 14.99;
+  const deliveryCents = subtotalCents >= 20_000 ? 0 : pickup ? 999 : 1499;
   const expires = now + ORDER_RETENTION_MS;
   return {
     errors,
@@ -120,12 +126,12 @@ function price(request: ReturnType<typeof normalize>["request"], now: number) {
       currency: "EUR",
       items,
       totalQuantity: items.reduce((sum, line) => sum + line.quantity, 0),
-      totalPrice,
+      totalPrice: subtotalCents / 100,
       deliveryMethodId: request.deliveryMethodId,
       deliveryName: pickup ? "Pickup point" : "Courier",
-      deliveryPrice,
+      deliveryPrice: deliveryCents / 100,
       pickupPoint: request.pickupPoint,
-      grandTotal: Math.round((totalPrice + deliveryPrice) * 100) / 100,
+      grandTotal: (subtotalCents + deliveryCents) / 100,
     },
   };
 }
@@ -191,7 +197,7 @@ export async function placeOrder(req: Request) {
         },
       } as const;
     }
-    const { errors, confirmation, expires } = price(request, now);
+    const { errors, confirmation, expires } = buildOrderSnapshot(request, now);
     if (Object.keys(errors).length)
       return { kind: "unavailable", errors } as const;
     const orderNumber = nextOrderNumber(new Date(now).getUTCFullYear());
